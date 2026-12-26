@@ -1,0 +1,14 @@
+class: UpgradeChallenge
+table: upgrade_challenge
+fields:
+  basicWord: String
+  contextSentence: String
+  optionsJson: String
+  correctOption: String
+  explanation: String
+  difficulty: String
+  powerWordPackJson: String
+  createdAt: DateTime
+indexes:
+  upgrade_challenge_difficulty_idx:
+    fields: difficulty

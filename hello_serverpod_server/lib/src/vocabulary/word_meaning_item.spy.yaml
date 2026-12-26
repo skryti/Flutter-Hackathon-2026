@@ -1,0 +1,4 @@
+class: WordMeaningItem
+fields:
+  definition: String
+  example: String?

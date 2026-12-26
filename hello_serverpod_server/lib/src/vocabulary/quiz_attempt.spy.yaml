@@ -1,0 +1,11 @@
+class: QuizAttempt
+table: quiz_attempt
+fields:
+  authUserId: UuidValue
+  challengeId: int, relation(parent=upgrade_challenge, onDelete=Cascade)
+  selectedOption: String
+  isCorrect: bool
+  attemptedAt: DateTime
+indexes:
+  quiz_attempt_user_time_idx:
+    fields: authUserId, attemptedAt

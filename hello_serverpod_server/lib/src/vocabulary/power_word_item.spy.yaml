@@ -1,0 +1,6 @@
+class: PowerWordItem
+fields:
+  word: String
+  shortMeaning: String
+  hindiMeaning: String
+  hindiTransliteration: String

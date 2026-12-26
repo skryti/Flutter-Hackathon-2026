@@ -1,0 +1,12 @@
+class: BookWord
+table: book_word
+fields:
+  bookId: int, relation(parent=book, onDelete=Cascade)
+  wordEntryId: int, relation(parent=word_entry, onDelete=Cascade)
+  pageNumber: int?
+  contextSnippet: String?
+  createdAt: DateTime
+indexes:
+  book_word_unique_idx:
+    fields: bookId, wordEntryId
+    unique: true

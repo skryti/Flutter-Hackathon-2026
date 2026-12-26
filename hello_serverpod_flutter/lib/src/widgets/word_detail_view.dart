@@ -1,0 +1,1722 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:hello_serverpod_client/hello_serverpod_client.dart';
+
+import '../core/app_constants.dart';
+import '../core/pronunciation_player.dart';
+import '../theme/lexicon_theme.dart';
+
+/// Asymmetric, editorial display of a complete [WordDetails] lexicon entry.
+///
+/// Designed to sit inside a parent scrollable surface (Explore or Discover)
+/// with distinct visual bands:
+/// 1. Masthead band (display word, POS, IPA, audio button, verification, save).
+/// 2. Bilingual Insight & Editorial Marginalia split (Hindi + simple meaning
+///    paired with left-accented Usage / Tone / Confused Words notes).
+/// 3. Part-of-speech grouped numbered meanings with inline examples.
+/// 4. Interactive color-coded lexical network (tap any chip to look it up).
+/// 5. Contextual editorial examples.
+class WordDetailView extends StatefulWidget {
+  const WordDetailView({
+    super.key,
+    required this.details,
+    required this.pronunciationPlayer,
+    this.onToggleSave,
+    this.isSaving = false,
+    this.onLookupRelatedWord,
+    this.headerTrailing,
+  });
+
+  final WordDetails details;
+  final PronunciationPlayer pronunciationPlayer;
+  final VoidCallback? onToggleSave;
+  final bool isSaving;
+  final ValueChanged<String>? onLookupRelatedWord;
+  final Widget? headerTrailing;
+
+  @override
+  State<WordDetailView> createState() => _WordDetailViewState();
+}
+
+class _WordDetailViewState extends State<WordDetailView>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _revealController;
+  late final List<CurvedAnimation> _bandCurves;
+  late final List<Animation<Offset>> _bandSlides;
+
+  bool _animationsDisabled = false;
+  bool _didStartInitialReveal = false;
+  bool _isPlayingAudio = false;
+  bool _audioUnavailable = false;
+  Timer? _audioResetTimer;
+
+  static const List<(double, double)> _bandIntervals = <(double, double)>[
+    (0.00, 0.45),
+    (0.12, 0.60),
+    (0.24, 0.74),
+    (0.36, 0.88),
+    (0.48, 1.00),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _revealController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 420),
+    );
+    _bandCurves = <CurvedAnimation>[
+      for (final (begin, end) in _bandIntervals)
+        CurvedAnimation(
+          parent: _revealController,
+          curve: Interval(begin, end, curve: Curves.easeOutCubic),
+        ),
+    ];
+    _bandSlides = <Animation<Offset>>[
+      for (final curve in _bandCurves)
+        Tween<Offset>(
+          begin: const Offset(0, 0.035),
+          end: Offset.zero,
+        ).animate(curve),
+    ];
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final disabled = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    _animationsDisabled = disabled;
+    if (disabled) {
+      _revealController.stop();
+      _revealController.value = 1.0;
+    } else if (!_didStartInitialReveal) {
+      _didStartInitialReveal = true;
+      _revealController.forward(from: 0.0);
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant WordDetailView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final wordChanged =
+        oldWidget.details.entry.word != widget.details.entry.word;
+    if (wordChanged ||
+        oldWidget.details.entry.audioUrl != widget.details.entry.audioUrl) {
+      _audioResetTimer?.cancel();
+      _isPlayingAudio = false;
+      _audioUnavailable = false;
+    }
+    if (wordChanged) {
+      if (_animationsDisabled) {
+        _revealController.stop();
+        _revealController.value = 1.0;
+      } else {
+        _revealController.forward(from: 0.0);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _audioResetTimer?.cancel();
+    for (final curve in _bandCurves) {
+      curve.dispose();
+    }
+    _revealController.dispose();
+    super.dispose();
+  }
+
+  Widget _wrapBand(int index, Widget child) {
+    if (_animationsDisabled) {
+      return child;
+    }
+    return FadeTransition(
+      opacity: _bandCurves[index],
+      child: SlideTransition(
+        position: _bandSlides[index],
+        child: child,
+      ),
+    );
+  }
+
+  Future<void> _handleAudioTap() async {
+    final audioUrl = widget.details.entry.audioUrl?.trim() ?? '';
+    if (audioUrl.isEmpty) {
+      setState(() {
+        _isPlayingAudio = false;
+        _audioUnavailable = true;
+      });
+      return;
+    }
+
+    if (_isPlayingAudio) {
+      _audioResetTimer?.cancel();
+      await widget.pronunciationPlayer.stop();
+      if (!mounted) return;
+      setState(() {
+        _isPlayingAudio = false;
+      });
+      return;
+    }
+
+    setState(() {
+      _isPlayingAudio = true;
+      _audioUnavailable = false;
+    });
+
+    final started = await widget.pronunciationPlayer.play(audioUrl);
+    if (!mounted) return;
+
+    if (!started) {
+      _audioResetTimer?.cancel();
+      setState(() {
+        _isPlayingAudio = false;
+        _audioUnavailable = true;
+      });
+      return;
+    }
+
+    _audioResetTimer?.cancel();
+    _audioResetTimer = Timer(const Duration(milliseconds: 2200), () {
+      if (!mounted) return;
+      setState(() {
+        _isPlayingAudio = false;
+      });
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final details = widget.details;
+    final entry = details.entry;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isWide = constraints.maxWidth >= kHeroDesktopBreakpoint;
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            _wrapBand(
+              0,
+              _MastheadBand(
+                details: details,
+                isWide: isWide,
+                isPlayingAudio: _isPlayingAudio,
+                audioUnavailable: _audioUnavailable,
+                isSaving: widget.isSaving,
+                onAudioTap: _handleAudioTap,
+                onToggleSave: widget.onToggleSave,
+                headerTrailing: widget.headerTrailing,
+              ),
+            ),
+            const SizedBox(height: 24),
+            _wrapBand(
+              1,
+              _BilingualAndMarginaliaSplit(
+                details: details,
+                isWide: isWide,
+              ),
+            ),
+            if (details.meanings.isNotEmpty) ...<Widget>[
+              const SizedBox(height: 28),
+              _wrapBand(
+                2,
+                _MeaningsSection(
+                  meanings: details.meanings,
+                  isWide: isWide,
+                ),
+              ),
+            ],
+            if (_hasAnyRelations(details)) ...<Widget>[
+              const SizedBox(height: 28),
+              _wrapBand(
+                3,
+                _LexicalNetworkSection(
+                  details: details,
+                  onLookupRelatedWord: widget.onLookupRelatedWord,
+                ),
+              ),
+            ],
+            if (details.examples.isNotEmpty) ...<Widget>[
+              const SizedBox(height: 28),
+              _wrapBand(
+                4,
+                _ContextualExamplesSection(
+                  examples: details.examples,
+                  displayWord: entry.displayWord,
+                ),
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+
+  bool _hasAnyRelations(WordDetails details) {
+    return details.synonyms.isNotEmpty ||
+        details.antonyms.isNotEmpty ||
+        details.easierAlternatives.isNotEmpty ||
+        details.relatedWords.isNotEmpty;
+  }
+}
+
+class _MastheadBand extends StatelessWidget {
+  const _MastheadBand({
+    required this.details,
+    required this.isWide,
+    required this.isPlayingAudio,
+    required this.audioUnavailable,
+    required this.isSaving,
+    required this.onAudioTap,
+    this.onToggleSave,
+    this.headerTrailing,
+  });
+
+  final WordDetails details;
+  final bool isWide;
+  final bool isPlayingAudio;
+  final bool audioUnavailable;
+  final bool isSaving;
+  final VoidCallback onAudioTap;
+  final VoidCallback? onToggleSave;
+  final Widget? headerTrailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final entry = details.entry;
+    final hasAudioUrl =
+        entry.audioUrl != null && entry.audioUrl!.trim().isNotEmpty;
+    final isVerified = entry.verificationStatus == 'dictionary_and_ai';
+
+    return Container(
+      decoration: BoxDecoration(
+        color: LexiconColors.paperElevated,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: LexiconColors.hairlineRule),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: LexiconColors.obsidianInk.withValues(alpha: 0.035),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Container(
+              height: 4,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: <Color>[
+                    LexiconColors.terracotta,
+                    LexiconColors.antiqueBrass.withValues(alpha: 0.8),
+                    LexiconColors.emeraldSage,
+                  ],
+                ),
+              ),
+            ),
+            Padding(
+              padding: EdgeInsets.all(isWide ? 28 : 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: <Widget>[
+                      _PosPill(pos: entry.primaryPos),
+                      _VerificationBadge(isVerified: isVerified),
+                      if (details.cacheHit)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: LexiconColors.canvasParchment,
+                            borderRadius: BorderRadius.circular(100),
+                            border: Border.all(
+                              color: LexiconColors.hairlineRule,
+                            ),
+                          ),
+                          child: Text(
+                            'ARCHIVE HIT',
+                            style: LexiconTheme.monoStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w600,
+                              color: LexiconColors.slateInk,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Expanded(
+                        child: Text(
+                          entry.displayWord,
+                          style: LexiconTheme.serifStyle(
+                            fontSize: isWide ? 44 : 34,
+                            fontWeight: FontWeight.w600,
+                            height: 1.06,
+                            letterSpacing: -0.9,
+                            color: LexiconColors.obsidianInk,
+                          ),
+                        ),
+                      ),
+                      if (isWide) ...<Widget>[
+                        const SizedBox(width: 16),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            if (headerTrailing != null) ...<Widget>[
+                              headerTrailing!,
+                              const SizedBox(width: 10),
+                            ],
+                            if (onToggleSave != null)
+                              _AnimatedBookmarkButton(
+                                isSaved: details.isSaved,
+                                isSaving: isSaving,
+                                onPressed: onToggleSave!,
+                              ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 10,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: <Widget>[
+                      if (entry.ipa != null && entry.ipa!.trim().isNotEmpty)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: LexiconColors.canvasParchment,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: LexiconColors.hairlineRule,
+                            ),
+                          ),
+                          child: Text(
+                            entry.ipa!.trim(),
+                            style: LexiconTheme.monoStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                              color: LexiconColors.obsidianInk,
+                            ),
+                          ),
+                        ),
+                      _PronunciationButton(
+                        hasAudioUrl: hasAudioUrl,
+                        isPlaying: isPlayingAudio,
+                        isUnavailable: audioUnavailable || !hasAudioUrl,
+                        onTap: onAudioTap,
+                      ),
+                      if (!isWide && onToggleSave != null)
+                        _AnimatedBookmarkButton(
+                          isSaved: details.isSaved,
+                          isSaving: isSaving,
+                          onPressed: onToggleSave!,
+                        ),
+                      if (!isWide && headerTrailing != null) headerTrailing!,
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PosPill extends StatelessWidget {
+  const _PosPill({required this.pos});
+
+  final String pos;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+      decoration: BoxDecoration(
+        color: LexiconColors.warmSand,
+        borderRadius: BorderRadius.circular(100),
+        border: Border.all(color: LexiconColors.hairlineRule),
+      ),
+      child: Text(
+        pos.trim().toUpperCase(),
+        style: LexiconTheme.monoStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          color: LexiconColors.terracotta,
+          letterSpacing: 0.7,
+        ),
+      ),
+    );
+  }
+}
+
+class _VerificationBadge extends StatelessWidget {
+  const _VerificationBadge({required this.isVerified});
+
+  final bool isVerified;
+
+  @override
+  Widget build(BuildContext context) {
+    final bgColor = isVerified
+        ? const Color(0xFFDCEBE3)
+        : const Color(0xFFF5ECCF);
+    final borderColor = isVerified
+        ? LexiconColors.emeraldSage.withValues(alpha: 0.35)
+        : LexiconColors.antiqueBrass.withValues(alpha: 0.45);
+    final textColor = isVerified
+        ? const Color(0xFF133827)
+        : const Color(0xFF4D3802);
+    final iconColor = isVerified
+        ? LexiconColors.emeraldSage
+        : LexiconColors.antiqueBrass;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(100),
+        border: Border.all(color: borderColor),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Icon(
+            isVerified ? Icons.verified_rounded : Icons.auto_awesome_rounded,
+            size: 14,
+            color: iconColor,
+          ),
+          const SizedBox(width: 6),
+          Text(
+            isVerified ? 'Verified Dictionary + AI' : 'AI Enriched',
+            style: LexiconTheme.monoStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: textColor,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PronunciationButton extends StatelessWidget {
+  const _PronunciationButton({
+    required this.hasAudioUrl,
+    required this.isPlaying,
+    required this.isUnavailable,
+    required this.onTap,
+  });
+
+  final bool hasAudioUrl;
+  final bool isPlaying;
+  final bool isUnavailable;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final effectiveUnavailable = !hasAudioUrl || isUnavailable;
+    final label = isPlaying
+        ? 'Playing…'
+        : effectiveUnavailable
+        ? 'Audio unavailable'
+        : 'Listen';
+
+    final bgColor = isPlaying
+        ? LexiconColors.terracotta.withValues(alpha: 0.12)
+        : effectiveUnavailable
+        ? LexiconColors.canvasParchment
+        : LexiconColors.warmSand;
+    final borderColor = isPlaying
+        ? LexiconColors.terracotta
+        : LexiconColors.hairlineRule;
+    final fgColor = isPlaying
+        ? LexiconColors.terracotta
+        : effectiveUnavailable
+        ? LexiconColors.slateInk
+        : LexiconColors.obsidianInk;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        key: const ValueKey<String>('word_detail_audio_button'),
+        borderRadius: BorderRadius.circular(100),
+        onTap: hasAudioUrl ? onTap : null,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          constraints: const BoxConstraints(minHeight: 40),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: bgColor,
+            borderRadius: BorderRadius.circular(100),
+            border: Border.all(color: borderColor),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(
+                isPlaying
+                    ? Icons.graphic_eq_rounded
+                    : effectiveUnavailable
+                    ? Icons.volume_off_rounded
+                    : Icons.volume_up_rounded,
+                size: 18,
+                color: fgColor,
+              ),
+              const SizedBox(width: 7),
+              Text(
+                label,
+                style: LexiconTheme.sansStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  color: fgColor,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AnimatedBookmarkButton extends StatefulWidget {
+  const _AnimatedBookmarkButton({
+    required this.isSaved,
+    required this.isSaving,
+    required this.onPressed,
+  });
+
+  final bool isSaved;
+  final bool isSaving;
+  final VoidCallback onPressed;
+
+  @override
+  State<_AnimatedBookmarkButton> createState() =>
+      _AnimatedBookmarkButtonState();
+}
+
+class _AnimatedBookmarkButtonState extends State<_AnimatedBookmarkButton> {
+  bool _hovered = false;
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final isSaved = widget.isSaved;
+    final bgColor = isSaved
+        ? LexiconColors.emeraldSage
+        : _hovered
+        ? LexiconColors.warmSand
+        : LexiconColors.paperElevated;
+    final borderColor = isSaved
+        ? LexiconColors.emeraldSage
+        : _hovered
+        ? LexiconColors.terracotta
+        : LexiconColors.hairlineRule;
+    final fgColor = isSaved
+        ? LexiconColors.paperElevated
+        : LexiconColors.obsidianInk;
+
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: GestureDetector(
+        onTapDown: (_) => setState(() => _pressed = true),
+        onTapUp: (_) => setState(() => _pressed = false),
+        onTapCancel: () => setState(() => _pressed = false),
+        child: AnimatedScale(
+          scale: _pressed ? 0.96 : 1.0,
+          duration: const Duration(milliseconds: 120),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              key: const ValueKey<String>('word_detail_save_button'),
+              borderRadius: BorderRadius.circular(12),
+              onTap: widget.isSaving ? null : widget.onPressed,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutCubic,
+                constraints: const BoxConstraints(minHeight: 42),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: bgColor,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: borderColor, width: 1.25),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    if (widget.isSaving)
+                      SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: fgColor,
+                        ),
+                      )
+                    else
+                      AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 180),
+                        child: Icon(
+                          isSaved
+                              ? Icons.bookmark_rounded
+                              : Icons.bookmark_border_rounded,
+                          key: ValueKey<bool>(isSaved),
+                          size: 18,
+                          color: isSaved ? fgColor : LexiconColors.terracotta,
+                        ),
+                      ),
+                    const SizedBox(width: 8),
+                    Text(
+                      isSaved ? 'Saved' : 'Save',
+                      style: LexiconTheme.sansStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: fgColor,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BilingualAndMarginaliaSplit extends StatelessWidget {
+  const _BilingualAndMarginaliaSplit({
+    required this.details,
+    required this.isWide,
+  });
+
+  final WordDetails details;
+  final bool isWide;
+
+  @override
+  Widget build(BuildContext context) {
+    final entry = details.entry;
+    final hasMarginalia =
+        entry.usageNote.trim().isNotEmpty ||
+        entry.toneNote.trim().isNotEmpty ||
+        entry.confusedWordsNote.trim().isNotEmpty;
+
+    final leftColumn = _BilingualCorePane(details: details);
+    final rightColumn = _MarginaliaPane(entry: entry);
+
+    if (!hasMarginalia) {
+      return leftColumn;
+    }
+
+    if (!isWide) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          leftColumn,
+          const SizedBox(height: 18),
+          rightColumn,
+        ],
+      );
+    }
+
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Expanded(flex: 6, child: leftColumn),
+          const SizedBox(width: 24),
+          Expanded(flex: 5, child: rightColumn),
+        ],
+      ),
+    );
+  }
+}
+
+class _BilingualCorePane extends StatelessWidget {
+  const _BilingualCorePane({required this.details});
+
+  final WordDetails details;
+
+  @override
+  Widget build(BuildContext context) {
+    final entry = details.entry;
+    final savedNote = details.savedNote?.trim();
+
+    return Container(
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        color: LexiconColors.paperElevated,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: LexiconColors.hairlineRule),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            'HINDI NUANCE & SIMPLE MEANING',
+            style: LexiconTheme.monoStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: LexiconColors.slateInk,
+              letterSpacing: 0.7,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 12,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: <Widget>[
+              Text(
+                entry.hindiMeaning.trim(),
+                style: LexiconTheme.sansStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w700,
+                  color: LexiconColors.obsidianInk,
+                  height: 1.25,
+                ),
+              ),
+              if (entry.hindiTransliteration.trim().isNotEmpty)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 11,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: LexiconColors.warmSand,
+                    borderRadius: BorderRadius.circular(100),
+                    border: Border.all(color: LexiconColors.hairlineRule),
+                  ),
+                  child: Text(
+                    entry.hindiTransliteration.trim(),
+                    style: LexiconTheme.monoStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: LexiconColors.terracotta,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          const Divider(color: LexiconColors.hairlineRule, height: 1),
+          const SizedBox(height: 14),
+          Text(
+            entry.simpleExplanation.trim(),
+            style: LexiconTheme.sansStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
+              color: LexiconColors.obsidianInk,
+              height: 1.6,
+            ),
+          ),
+          if (savedNote != null && savedNote.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+              decoration: BoxDecoration(
+                color: LexiconColors.antiqueBrass.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(10),
+                border: const Border(
+                  left: BorderSide(
+                    color: LexiconColors.antiqueBrass,
+                    width: 3,
+                  ),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    'YOUR JOURNAL NOTE',
+                    style: LexiconTheme.monoStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFF6B4E04),
+                      letterSpacing: 0.6,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    savedNote,
+                    style: LexiconTheme.sansStyle(
+                      fontSize: 14,
+                      color: LexiconColors.obsidianInk,
+                      height: 1.45,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _MarginaliaPane extends StatelessWidget {
+  const _MarginaliaPane({required this.entry});
+
+  final WordEntry entry;
+
+  @override
+  Widget build(BuildContext context) {
+    final notes = <({String label, String body, Color accent})>[
+      if (entry.usageNote.trim().isNotEmpty)
+        (
+          label: 'USAGE CONTEXT',
+          body: entry.usageNote.trim(),
+          accent: LexiconColors.terracotta,
+        ),
+      if (entry.toneNote.trim().isNotEmpty)
+        (
+          label: 'TONE & REGISTER',
+          body: entry.toneNote.trim(),
+          accent: LexiconColors.emeraldSage,
+        ),
+      if (entry.confusedWordsNote.trim().isNotEmpty)
+        (
+          label: 'CONFUSED WORDS',
+          body: entry.confusedWordsNote.trim(),
+          accent: LexiconColors.antiqueBrass,
+        ),
+    ];
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+      decoration: BoxDecoration(
+        color: LexiconColors.warmSand.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: LexiconColors.hairlineRule),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: <Widget>[
+          for (var i = 0; i < notes.length; i++) ...<Widget>[
+            _MarginaliaRuleItem(
+              label: notes[i].label,
+              body: notes[i].body,
+              accentColor: notes[i].accent,
+            ),
+            if (i < notes.length - 1) const SizedBox(height: 16),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _MarginaliaRuleItem extends StatelessWidget {
+  const _MarginaliaRuleItem({
+    required this.label,
+    required this.body,
+    required this.accentColor,
+  });
+
+  final String label;
+  final String body;
+  final Color accentColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.only(left: 14),
+      decoration: BoxDecoration(
+        border: Border(
+          left: BorderSide(color: accentColor, width: 3),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            label,
+            style: LexiconTheme.monoStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              color: accentColor,
+              letterSpacing: 0.7,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            body,
+            style: LexiconTheme.sansStyle(
+              fontSize: 14,
+              color: LexiconColors.obsidianInk,
+              height: 1.5,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MeaningsSection extends StatelessWidget {
+  const _MeaningsSection({
+    required this.meanings,
+    required this.isWide,
+  });
+
+  final List<WordMeaningGroup> meanings;
+  final bool isWide;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        const _SectionHeading(
+          eyebrow: 'LEXICON DEFINITIONS',
+          title: 'Meanings by Part of Speech',
+        ),
+        const SizedBox(height: 16),
+        for (var g = 0; g < meanings.length; g++) ...<Widget>[
+          _MeaningGroupBlock(
+            group: meanings[g],
+            isWide: isWide,
+          ),
+          if (g < meanings.length - 1) const SizedBox(height: 18),
+        ],
+      ],
+    );
+  }
+}
+
+class _MeaningGroupBlock extends StatelessWidget {
+  const _MeaningGroupBlock({
+    required this.group,
+    required this.isWide,
+  });
+
+  final WordMeaningGroup group;
+  final bool isWide;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.all(isWide ? 22 : 18),
+      decoration: BoxDecoration(
+        color: LexiconColors.paperElevated,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: LexiconColors.hairlineRule),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: LexiconColors.terracotta.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              group.partOfSpeech.trim(),
+              style: LexiconTheme.serifStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                fontStyle: FontStyle.italic,
+                color: LexiconColors.terracotta,
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          for (var i = 0; i < group.definitions.length; i++) ...<Widget>[
+            _NumberedDefinitionRow(
+              index: i + 1,
+              item: group.definitions[i],
+            ),
+            if (i < group.definitions.length - 1) ...<Widget>[
+              const SizedBox(height: 12),
+              const Divider(color: LexiconColors.hairlineRule, height: 1),
+              const SizedBox(height: 12),
+            ],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _NumberedDefinitionRow extends StatelessWidget {
+  const _NumberedDefinitionRow({
+    required this.index,
+    required this.item,
+  });
+
+  final int index;
+  final WordMeaningItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final example = item.example?.trim();
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        SizedBox(
+          width: 30,
+          child: Text(
+            index.toString().padLeft(2, '0'),
+            style: LexiconTheme.monoStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              color: LexiconColors.terracotta,
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                item.definition.trim(),
+                style: LexiconTheme.sansStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w500,
+                  color: LexiconColors.obsidianInk,
+                  height: 1.5,
+                ),
+              ),
+              if (example != null && example.isNotEmpty) ...<Widget>[
+                const SizedBox(height: 7),
+                Container(
+                  padding: const EdgeInsets.only(left: 10),
+                  decoration: const BoxDecoration(
+                    border: Border(
+                      left: BorderSide(
+                        color: LexiconColors.hairlineRule,
+                        width: 2,
+                      ),
+                    ),
+                  ),
+                  child: Text(
+                    '“$example”',
+                    style: LexiconTheme.sansStyle(
+                      fontSize: 13.5,
+                      fontStyle: FontStyle.italic,
+                      color: LexiconColors.slateInk,
+                      height: 1.45,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _LexicalNetworkSection extends StatelessWidget {
+  const _LexicalNetworkSection({
+    required this.details,
+    this.onLookupRelatedWord,
+  });
+
+  final WordDetails details;
+  final ValueChanged<String>? onLookupRelatedWord;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        const _SectionHeading(
+          eyebrow: 'LEXICAL NETWORK',
+          title: 'Synonyms, Contrasts & Connections',
+        ),
+        const SizedBox(height: 14),
+        if (details.synonyms.isNotEmpty) ...<Widget>[
+          _RelationGroup(
+            title: 'Synonyms',
+            accentColor: LexiconColors.emeraldSage,
+            chipFill: const Color(0xFFDCEBE3).withValues(alpha: 0.65),
+            relations: details.synonyms,
+            onTapWord: onLookupRelatedWord,
+          ),
+          const SizedBox(height: 14),
+        ],
+        if (details.antonyms.isNotEmpty) ...<Widget>[
+          _RelationGroup(
+            title: 'Antonyms',
+            accentColor: LexiconColors.errorCrimson,
+            chipFill: const Color(0xFFF7DCDF).withValues(alpha: 0.58),
+            relations: details.antonyms,
+            onTapWord: onLookupRelatedWord,
+          ),
+          const SizedBox(height: 14),
+        ],
+        if (details.easierAlternatives.isNotEmpty) ...<Widget>[
+          _RelationGroup(
+            title: 'Easier Alternatives',
+            accentColor: const Color(0xFF7D5A04),
+            chipFill: const Color(0xFFF5ECCF).withValues(alpha: 0.7),
+            relations: details.easierAlternatives,
+            onTapWord: onLookupRelatedWord,
+          ),
+          const SizedBox(height: 14),
+        ],
+        if (details.relatedWords.isNotEmpty)
+          _RelationGroup(
+            title: 'Related Words',
+            accentColor: LexiconColors.terracotta,
+            chipFill: const Color(0xFFF6DFD8).withValues(alpha: 0.65),
+            relations: details.relatedWords,
+            showRelationshipTag: true,
+            onTapWord: onLookupRelatedWord,
+          ),
+      ],
+    );
+  }
+}
+
+class _RelationGroup extends StatelessWidget {
+  const _RelationGroup({
+    required this.title,
+    required this.accentColor,
+    required this.chipFill,
+    required this.relations,
+    this.showRelationshipTag = false,
+    this.onTapWord,
+  });
+
+  final String title;
+  final Color accentColor;
+  final Color chipFill;
+  final List<WordRelation> relations;
+  final bool showRelationshipTag;
+  final ValueChanged<String>? onTapWord;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: LexiconColors.paperElevated,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: LexiconColors.hairlineRule),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: accentColor,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                title.toUpperCase(),
+                style: LexiconTheme.monoStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: accentColor,
+                  letterSpacing: 0.7,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: <Widget>[
+              for (final relation in relations)
+                _InteractiveRelationChip(
+                  relation: relation,
+                  accentColor: accentColor,
+                  fillColor: chipFill,
+                  showRelationshipTag: showRelationshipTag,
+                  onTap: onTapWord == null
+                      ? null
+                      : () => onTapWord!(relation.word),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InteractiveRelationChip extends StatelessWidget {
+  const _InteractiveRelationChip({
+    required this.relation,
+    required this.accentColor,
+    required this.fillColor,
+    required this.showRelationshipTag,
+    this.onTap,
+  });
+
+  final WordRelation relation;
+  final Color accentColor;
+  final Color fillColor;
+  final bool showRelationshipTag;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final relationship = relation.relationship?.trim();
+    final meaning = relation.meaning.trim();
+
+    return Tooltip(
+      message: meaning.isNotEmpty ? meaning : 'Explore "${relation.word}"',
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: fillColor,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: accentColor.withValues(alpha: 0.28),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Text(
+                      relation.word,
+                      style: LexiconTheme.sansStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: LexiconColors.obsidianInk,
+                      ),
+                    ),
+                    if (showRelationshipTag &&
+                        relationship != null &&
+                        relationship.isNotEmpty) ...<Widget>[
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: LexiconColors.paperElevated.withValues(
+                            alpha: 0.85,
+                          ),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          relationship,
+                          style: LexiconTheme.monoStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                            color: accentColor,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                if (meaning.isNotEmpty) ...<Widget>[
+                  const SizedBox(height: 2),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 230),
+                    child: Text(
+                      meaning,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: LexiconTheme.sansStyle(
+                        fontSize: 12,
+                        color: LexiconColors.slateInk,
+                        height: 1.3,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ContextualExamplesSection extends StatelessWidget {
+  const _ContextualExamplesSection({
+    required this.examples,
+    required this.displayWord,
+  });
+
+  final List<String> examples;
+  final String displayWord;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        _SectionHeading(
+          eyebrow: 'LIVING CONTEXT',
+          title: '“$displayWord” in Sentences',
+        ),
+        const SizedBox(height: 14),
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: LexiconColors.paperElevated,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: LexiconColors.hairlineRule),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              for (var i = 0; i < examples.length; i++) ...<Widget>[
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: LexiconColors.terracotta.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        (i + 1).toString().padLeft(2, '0'),
+                        style: LexiconTheme.monoStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: LexiconColors.terracotta,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        examples[i].trim(),
+                        style: LexiconTheme.serifStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w400,
+                          color: LexiconColors.obsidianInk,
+                          height: 1.55,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                if (i < examples.length - 1) ...<Widget>[
+                  const SizedBox(height: 14),
+                  const Divider(color: LexiconColors.hairlineRule, height: 1),
+                  const SizedBox(height: 14),
+                ],
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SectionHeading extends StatelessWidget {
+  const _SectionHeading({
+    required this.eyebrow,
+    required this.title,
+  });
+
+  final String eyebrow;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          eyebrow,
+          style: LexiconTheme.monoStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            color: LexiconColors.terracotta,
+            letterSpacing: 0.8,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          title,
+          style: LexiconTheme.serifStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.w600,
+            color: LexiconColors.obsidianInk,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Editorial pulsing skeleton placeholder displayed while a word lookup is in flight.
+class WordDetailSkeleton extends StatefulWidget {
+  const WordDetailSkeleton({super.key});
+
+  @override
+  State<WordDetailSkeleton> createState() => _WordDetailSkeletonState();
+}
+
+class _WordDetailSkeletonState extends State<WordDetailSkeleton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1200),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final disableAnimations =
+        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (disableAnimations) {
+      _controller.stop();
+      _controller.value = 0.5;
+    } else if (!_controller.isAnimating) {
+      _controller.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        final pulseColor = Color.lerp(
+          LexiconColors.warmSand,
+          const Color(0xFFE5DCC9),
+          _controller.value,
+        )!;
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: LexiconColors.paperElevated,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: LexiconColors.hairlineRule),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Row(
+                    children: <Widget>[
+                      _SkeletonBlock(width: 72, height: 24, color: pulseColor),
+                      const SizedBox(width: 10),
+                      _SkeletonBlock(width: 140, height: 24, color: pulseColor),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  _SkeletonBlock(width: 240, height: 40, color: pulseColor),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: <Widget>[
+                      _SkeletonBlock(width: 120, height: 34, color: pulseColor),
+                      const SizedBox(width: 10),
+                      _SkeletonBlock(width: 96, height: 34, color: pulseColor),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            Container(
+              padding: const EdgeInsets.all(22),
+              decoration: BoxDecoration(
+                color: LexiconColors.paperElevated,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: LexiconColors.hairlineRule),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  _SkeletonBlock(width: 160, height: 14, color: pulseColor),
+                  const SizedBox(height: 14),
+                  _SkeletonBlock(width: 210, height: 28, color: pulseColor),
+                  const SizedBox(height: 16),
+                  _SkeletonBlock(
+                    width: double.infinity,
+                    height: 16,
+                    color: pulseColor,
+                  ),
+                  const SizedBox(height: 8),
+                  _SkeletonBlock(width: 280, height: 16, color: pulseColor),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _SkeletonBlock extends StatelessWidget {
+  const _SkeletonBlock({
+    required this.width,
+    required this.height,
+    required this.color,
+  });
+
+  final double width;
+  final double height;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(8),
+      ),
+    );
+  }
+}
+
+/// Clear typed error panel with optional Retry callback for lookup and network failures.
+class WordErrorCard extends StatelessWidget {
+  const WordErrorCard({
+    super.key,
+    required this.message,
+    this.title = 'Could not load word',
+    this.onRetry,
+    this.retryLabel = 'Try Again',
+  });
+
+  final String title;
+  final String message;
+  final VoidCallback? onRetry;
+  final String retryLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const ValueKey<String>('word_error_card'),
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        color: LexiconColors.paperElevated,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: LexiconColors.errorCrimson.withValues(alpha: 0.35),
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: LexiconColors.errorCrimson.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(
+              Icons.error_outline_rounded,
+              color: LexiconColors.errorCrimson,
+              size: 22,
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  title,
+                  style: LexiconTheme.serifStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w600,
+                    color: LexiconColors.obsidianInk,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  message,
+                  style: LexiconTheme.sansStyle(
+                    fontSize: 14.5,
+                    color: LexiconColors.slateInk,
+                    height: 1.5,
+                  ),
+                ),
+                if (onRetry != null) ...<Widget>[
+                  const SizedBox(height: 14),
+                  FilledButton.icon(
+                    key: const ValueKey<String>('word_error_retry_button'),
+                    onPressed: onRetry,
+                    icon: const Icon(Icons.refresh_rounded, size: 18),
+                    label: Text(retryLabel),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

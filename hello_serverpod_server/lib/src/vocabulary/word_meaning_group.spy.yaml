@@ -1,0 +1,4 @@
+class: WordMeaningGroup
+fields:
+  partOfSpeech: String
+  definitions: List<WordMeaningItem>

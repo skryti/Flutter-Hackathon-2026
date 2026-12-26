@@ -1,0 +1,4 @@
+class: SavedWordView
+fields:
+  savedWord: SavedWord
+  details: WordDetails

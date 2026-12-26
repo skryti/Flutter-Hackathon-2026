@@ -1,0 +1,5 @@
+class: PaginatedSavedWords
+fields:
+  items: List<SavedWordView>
+  totalCount: int
+  hasMore: bool

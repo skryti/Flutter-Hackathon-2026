@@ -1,0 +1,15 @@
+class: SavedWord
+table: saved_word
+fields:
+  authUserId: UuidValue
+  wordEntryId: int, relation(parent=word_entry, onDelete=Cascade)
+  note: String?
+  source: String
+  savedAt: DateTime
+  updatedAt: DateTime
+indexes:
+  saved_word_user_entry_unique_idx:
+    fields: authUserId, wordEntryId
+    unique: true
+  saved_word_user_saved_at_idx:
+    fields: authUserId, savedAt

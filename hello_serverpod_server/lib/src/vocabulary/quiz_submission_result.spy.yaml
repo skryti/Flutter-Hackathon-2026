@@ -1,0 +1,7 @@
+class: QuizSubmissionResult
+fields:
+  isCorrect: bool
+  correctOption: String
+  explanation: String
+  powerWordPack: List<PowerWordItem>
+  stats: QuizStats?

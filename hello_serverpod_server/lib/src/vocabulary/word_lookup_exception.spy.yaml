@@ -1,0 +1,5 @@
+exception: WordLookupException
+fields:
+  code: String
+  message: String
+  retryable: bool

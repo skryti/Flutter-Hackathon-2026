@@ -1,0 +1,14 @@
+class: WordDetails
+fields:
+  entry: WordEntry
+  meanings: List<WordMeaningGroup>
+  synonyms: List<WordRelation>
+  antonyms: List<WordRelation>
+  easierAlternatives: List<WordRelation>
+  relatedWords: List<WordRelation>
+  examples: List<String>
+  isSaved: bool
+  savedWordId: int?
+  savedNote: String?
+  savedAt: DateTime?
+  cacheHit: bool

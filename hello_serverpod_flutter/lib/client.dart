@@ -1,0 +1,34 @@
+import 'package:flutter/foundation.dart';
+import 'package:hello_serverpod_client/hello_serverpod_client.dart';
+import 'package:serverpod_auth_idp_flutter/serverpod_auth_idp_flutter.dart';
+import 'package:serverpod_flutter/serverpod_flutter.dart';
+
+// When you are running the app on a physical device, you need to set the
+// server URL to the IP address of your computer. You can find the IP
+// address by running `ipconfig` on Windows or `ifconfig` on Mac/Linux.
+//
+// You can set the variable when running or building your app like this:
+// E.g. `flutter run --dart-define=SERVER_URL=https://api.example.com/`.
+//
+// Otherwise, the server URL is fetched from the assets/config.json file or
+// defaults to http://$localhost:8080/ if not found.
+final serverUrl = getServerUrl();
+
+/// Global Serverpod client instance configured with auth session management.
+late final Client client;
+
+/// Initializes [client] and attempts to restore any persisted auth session.
+///
+/// Auth initialization failures (such as an offline local server at startup)
+/// are caught and logged so guest access to Explore, Discover, and Game Lab
+/// remains available.
+Future<void> initializeClient() async {
+  client = Client(await serverUrl)
+    ..connectivityMonitor = FlutterConnectivityMonitor()
+    ..authSessionManager = FlutterAuthSessionManager();
+  try {
+    await client.auth.initialize();
+  } catch (e) {
+    debugPrint('Wordkeep auth initialize skipped: $e');
+  }
+}

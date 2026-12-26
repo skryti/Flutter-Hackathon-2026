@@ -1,0 +1,41 @@
+emailIdp:
+  - login:
+  - startRegistration:
+  - verifyRegistrationCode:
+  - finishRegistration:
+  - startPasswordReset:
+  - verifyPasswordResetCode:
+  - finishPasswordReset:
+  - hasAccount:
+refreshJwtTokens:
+  - refreshAccessToken:
+book:
+  - createBook:
+  - listBooks:
+  - attachWordToBook:
+  - getBookWords:
+collection:
+  - saveWord:
+  - saveWordByName:
+  - removeSavedWord:
+  - updateNote:
+  - getSavedWords:
+  - getSearchHistory:
+  - clearSearchHistory:
+discovery:
+  - getRandomWord:
+  - setDiscoveryAction:
+  - getDiscoveryHistory:
+quiz:
+  - getNextChallenge:
+  - submitAnswer:
+  - getQuizStats:
+  - getUpgradeCheatSheet:
+word:
+  - searchWord:
+  - getWordById:
+  - getWordOfTheDay:
+idea:
+  - create:
+  - list:
+  - random:

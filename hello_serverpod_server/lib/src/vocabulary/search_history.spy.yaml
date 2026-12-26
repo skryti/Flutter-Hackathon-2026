@@ -1,0 +1,10 @@
+class: SearchHistory
+table: search_history
+fields:
+  authUserId: UuidValue
+  wordEntryId: int, relation(parent=word_entry, onDelete=Cascade)
+  queryWord: String
+  searchedAt: DateTime
+indexes:
+  search_history_user_time_idx:
+    fields: authUserId, searchedAt

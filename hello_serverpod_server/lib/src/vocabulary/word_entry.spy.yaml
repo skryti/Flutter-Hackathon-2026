@@ -1,0 +1,28 @@
+class: WordEntry
+table: word_entry
+fields:
+  word: String
+  displayWord: String
+  ipa: String?
+  audioUrl: String?
+  primaryPos: String
+  hindiMeaning: String
+  hindiTransliteration: String
+  simpleExplanation: String
+  meaningsJson: String
+  synonymsJson: String
+  antonymsJson: String
+  easierAlternativesJson: String
+  relatedWordsJson: String
+  examplesJson: String
+  usageNote: String
+  toneNote: String
+  confusedWordsNote: String
+  verificationStatus: String
+  isSeedWord: bool, default=false
+  createdAt: DateTime
+  updatedAt: DateTime
+indexes:
+  word_entry_word_idx:
+    fields: word
+    unique: true

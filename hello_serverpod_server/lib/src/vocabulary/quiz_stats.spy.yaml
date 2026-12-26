@@ -1,0 +1,7 @@
+class: QuizStats
+fields:
+  totalAttempts: int
+  correctAttempts: int
+  currentStreak: int
+  bestStreak: int
+  accuracyPercent: double

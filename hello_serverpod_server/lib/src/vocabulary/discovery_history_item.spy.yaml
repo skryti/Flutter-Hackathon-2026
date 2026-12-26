@@ -1,0 +1,7 @@
+class: DiscoveryHistoryItem
+fields:
+  id: int
+  action: String
+  discoveredAt: DateTime
+  wordEntry: WordEntry
+  isSaved: bool

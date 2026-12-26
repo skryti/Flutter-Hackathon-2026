@@ -1,0 +1,10 @@
+class: DiscoveryHistory
+table: discovery_history
+fields:
+  authUserId: UuidValue
+  wordEntryId: int, relation(parent=word_entry, onDelete=Cascade)
+  action: String
+  discoveredAt: DateTime
+indexes:
+  discovery_history_user_time_idx:
+    fields: authUserId, discoveredAt

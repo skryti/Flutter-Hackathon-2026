@@ -1,0 +1,7 @@
+class: SearchHistoryItem
+fields:
+  id: int
+  queryWord: String
+  searchedAt: DateTime
+  wordEntry: WordEntry
+  isSaved: bool

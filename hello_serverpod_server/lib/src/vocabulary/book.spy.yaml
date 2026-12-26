@@ -1,0 +1,10 @@
+class: Book
+table: book
+fields:
+  authUserId: UuidValue
+  title: String
+  author: String?
+  createdAt: DateTime
+indexes:
+  book_user_idx:
+    fields: authUserId

@@ -1,0 +1,5 @@
+class: WordRelation
+fields:
+  word: String
+  meaning: String
+  relationship: String?

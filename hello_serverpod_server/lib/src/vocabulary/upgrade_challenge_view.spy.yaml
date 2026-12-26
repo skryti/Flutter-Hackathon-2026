@@ -1,0 +1,8 @@
+class: UpgradeChallengeView
+fields:
+  id: int
+  basicWord: String
+  contextSentence: String
+  options: List<String>
+  difficulty: String
+  powerWordPack: List<PowerWordItem>
