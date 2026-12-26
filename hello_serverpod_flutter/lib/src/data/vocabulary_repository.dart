@@ -427,12 +427,12 @@ String formatFriendlyError(Object error) {
   }
 
   if (error is ServerpodClientNetworkException) {
-    return 'Could not reach the Wordkeep server. Check your connection and try again.';
+    return 'Could not reach the VocabExplore server. Check your connection and try again.';
   }
 
   if (error is ServerpodClientHttpException) {
     if (error.statusCode >= 500) {
-      return 'The Wordkeep server encountered an error. Please try again shortly.';
+      return 'The VocabExplore server encountered an error. Please try again shortly.';
     }
     final message = error.message.trim();
     if (message.isNotEmpty) return message;
@@ -442,7 +442,7 @@ String formatFriendlyError(Object error) {
   if (error is ServerpodClientException) {
     final message = error.message.trim();
     if (message.isNotEmpty) return message;
-    return 'A connection error occurred while talking to the Wordkeep server.';
+    return 'A connection error occurred while talking to the VocabExplore server.';
   }
 
   if (error is TimeoutException) {
@@ -461,7 +461,7 @@ String formatFriendlyError(Object error) {
       lower.contains('network is unreachable') ||
       lower.contains('xmlhttprequest') ||
       lower.contains('clientexception')) {
-    return 'Could not connect to the Wordkeep server. Verify the server is running and try again.';
+    return 'Could not connect to the VocabExplore server. Verify the server is running and try again.';
   }
 
   if (raw.startsWith('Exception: ')) {

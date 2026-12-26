@@ -242,7 +242,7 @@ class _DesktopNavRail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: extended ? 228 : 88,
+      width: extended ? 256 : 88,
       decoration: const BoxDecoration(
         color: LexiconColors.paperElevated,
         border: Border(
@@ -255,7 +255,7 @@ class _DesktopNavRail extends StatelessWidget {
             child: NavigationRail(
               extended: extended,
               minWidth: 86,
-              minExtendedWidth: 224,
+              minExtendedWidth: 252,
               backgroundColor: LexiconColors.paperElevated,
               labelType: extended
                   ? NavigationRailLabelType.none
@@ -279,12 +279,17 @@ class _DesktopNavRail extends StatelessWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: <Widget>[
-                                Text(
-                                  appName,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: LexiconTheme.serifStyle(
-                                    fontSize: 21,
-                                    fontWeight: FontWeight.w700,
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    appName,
+                                    maxLines: 1,
+                                    softWrap: false,
+                                    style: LexiconTheme.serifStyle(
+                                      fontSize: 21,
+                                      fontWeight: FontWeight.w700,
+                                    ),
                                   ),
                                 ),
                                 Text(
@@ -304,13 +309,16 @@ class _DesktopNavRail extends StatelessWidget {
                         children: <Widget>[
                           const _BrandMonogramBadge(size: 36),
                           const SizedBox(height: 6),
-                          Text(
-                            appName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: LexiconTheme.serifStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              appName,
+                              maxLines: 1,
+                              softWrap: false,
+                              style: LexiconTheme.serifStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                         ],

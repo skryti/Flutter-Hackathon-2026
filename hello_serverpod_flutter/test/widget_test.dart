@@ -1253,7 +1253,7 @@ void main() {
   });
 
   testWidgets(
-    'Guest immediate Explore access: renders Wordkeep, 3D LexiconHero, WOTD, and full WordDetails search',
+    'Guest immediate Explore access: renders VocabExplore, 3D LexiconHero, WOTD, and full WordDetails search',
     (tester) async {
       await runWithCleanFlutterErrors(() async {
         final repo = FakeVocabularyRepository();
@@ -1266,7 +1266,7 @@ void main() {
           viewport: const Size(1440, 900),
         );
 
-        expect(find.text('Wordkeep'), findsWidgets);
+        expect(find.text('VocabExplore'), findsWidgets);
         expect(find.byType(LexiconHero), findsOneWidget);
         expect(find.text('WORD OF THE DAY'), findsOneWidget);
         expect(find.text('Serendipity'), findsOneWidget);

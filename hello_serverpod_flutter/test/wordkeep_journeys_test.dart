@@ -123,7 +123,7 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 250));
 
-        expect(find.text('Signed in to Wordkeep'), findsOneWidget);
+        expect(find.text('Signed in to VocabExplore'), findsOneWidget);
         expect(find.text('judge@wordkeep.dev'), findsWidgets);
 
         await tester.tap(

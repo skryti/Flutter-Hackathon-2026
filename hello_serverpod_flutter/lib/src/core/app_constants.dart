@@ -1,11 +1,11 @@
-/// Central brand & responsive layout constants for Wordkeep.
-const String appName = 'Wordkeep';
+/// Central brand & responsive layout constants for VocabExplore.
+const String appName = 'VocabExplore';
 
 /// Editorial subtitle displayed across shell headers and auth surfaces.
 const String appTagline = 'Lexicon Atelier · Personal Word Journal';
 
 /// Compact monogram used in the NavigationRail brand emblem.
-const String appMonogram = 'W';
+const String appMonogram = 'V';
 
 /// Viewport width breakpoint separating compact mobile hero from the 3D desktop hero.
 const double kHeroDesktopBreakpoint = 720.0;
