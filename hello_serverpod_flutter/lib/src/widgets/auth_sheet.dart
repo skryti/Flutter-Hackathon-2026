@@ -423,7 +423,7 @@ class _AuthPanelState extends State<AuthPanel> {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: LexiconColors.emeraldSage.withValues(alpha: 0.14),
+                color: LexiconColors.successBg,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: const Icon(
@@ -522,7 +522,7 @@ class _AuthPanelState extends State<AuthPanel> {
                 style: LexiconTheme.monoStyle(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w700,
-                  color: LexiconColors.terracotta,
+                  color: LexiconColors.cobalt,
                   letterSpacing: 0.7,
                 ),
               ),
@@ -790,9 +790,9 @@ class _AuthPanelState extends State<AuthPanel> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: LexiconColors.warmSand.withValues(alpha: 0.7),
+              color: LexiconColors.buttercream,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: LexiconColors.hairlineRule),
+              border: Border.all(color: LexiconColors.buttercreamBorder),
             ),
             child: Text(
               'If an account exists for this email, a reset verification code '
@@ -881,7 +881,7 @@ class _ModeSegmentedRow extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: LexiconColors.warmSand,
+        color: LexiconColors.softDivider,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: LexiconColors.hairlineRule),
       ),
@@ -959,7 +959,7 @@ class _ModeTabButton extends StatelessWidget {
               fontSize: 13.5,
               fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
               color: selected
-                  ? LexiconColors.terracotta
+                  ? LexiconColors.cobalt
                   : LexiconColors.slateInk,
             ),
           ),
@@ -983,10 +983,10 @@ class _DevConsoleVerificationNotice extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: LexiconColors.warmSand.withValues(alpha: 0.72),
+        color: LexiconColors.buttercream,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: LexiconColors.antiqueBrass.withValues(alpha: 0.45),
+          color: LexiconColors.buttercreamBorder,
         ),
       ),
       child: Column(
@@ -1055,11 +1055,12 @@ class _NoticeBanner extends StatelessWidget {
     final accent = isError
         ? LexiconColors.errorCrimson
         : LexiconColors.emeraldSage;
+    final bg = isError ? LexiconColors.errorBg : LexiconColors.successBg;
 
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: accent.withValues(alpha: 0.09),
+        color: bg,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: accent.withValues(alpha: 0.35)),
       ),

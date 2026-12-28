@@ -311,12 +311,12 @@ class _MastheadBand extends StatelessWidget {
           children: <Widget>[
             Container(
               height: 4,
-              decoration: BoxDecoration(
+              decoration: const BoxDecoration(
                 gradient: LinearGradient(
                   colors: <Color>[
-                    LexiconColors.terracotta,
-                    LexiconColors.antiqueBrass.withValues(alpha: 0.8),
-                    LexiconColors.emeraldSage,
+                    LexiconColors.cobalt,
+                    LexiconColors.buttercreamActive,
+                    LexiconColors.vermilion,
                   ],
                 ),
               ),
@@ -385,6 +385,7 @@ class _MastheadBand extends StatelessWidget {
                             ],
                             if (onToggleSave != null)
                               _AnimatedBookmarkButton(
+                                wordKey: entry.word,
                                 isSaved: details.isSaved,
                                 isSaving: isSaving,
                                 onPressed: onToggleSave!,
@@ -430,6 +431,7 @@ class _MastheadBand extends StatelessWidget {
                       ),
                       if (!isWide && onToggleSave != null)
                         _AnimatedBookmarkButton(
+                          wordKey: entry.word,
                           isSaved: details.isSaved,
                           isSaving: isSaving,
                           onPressed: onToggleSave!,
@@ -466,7 +468,7 @@ class _PosPill extends StatelessWidget {
         style: LexiconTheme.monoStyle(
           fontSize: 11,
           fontWeight: FontWeight.w700,
-          color: LexiconColors.terracotta,
+          color: LexiconColors.cobalt,
           letterSpacing: 0.7,
         ),
       ),
@@ -482,17 +484,17 @@ class _VerificationBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bgColor = isVerified
-        ? const Color(0xFFDCEBE3)
-        : const Color(0xFFF5ECCF);
+        ? LexiconColors.successBg
+        : LexiconColors.buttercream;
     final borderColor = isVerified
         ? LexiconColors.emeraldSage.withValues(alpha: 0.35)
-        : LexiconColors.antiqueBrass.withValues(alpha: 0.45);
+        : LexiconColors.buttercreamBorder;
     final textColor = isVerified
-        ? const Color(0xFF133827)
-        : const Color(0xFF4D3802);
+        ? LexiconColors.emeraldSage
+        : LexiconColors.obsidianInk;
     final iconColor = isVerified
         ? LexiconColors.emeraldSage
-        : LexiconColors.antiqueBrass;
+        : LexiconColors.vermilion;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
@@ -547,18 +549,18 @@ class _PronunciationButton extends StatelessWidget {
         : 'Listen';
 
     final bgColor = isPlaying
-        ? LexiconColors.terracotta.withValues(alpha: 0.12)
+        ? LexiconColors.audioActiveBg
         : effectiveUnavailable
         ? LexiconColors.canvasParchment
         : LexiconColors.warmSand;
     final borderColor = isPlaying
-        ? LexiconColors.terracotta
+        ? LexiconColors.cobalt
         : LexiconColors.hairlineRule;
     final fgColor = isPlaying
-        ? LexiconColors.terracotta
+        ? LexiconColors.cobalt
         : effectiveUnavailable
         ? LexiconColors.slateInk
-        : LexiconColors.obsidianInk;
+        : LexiconColors.cobalt;
 
     return Material(
       color: Colors.transparent,
@@ -606,11 +608,13 @@ class _PronunciationButton extends StatelessWidget {
 
 class _AnimatedBookmarkButton extends StatefulWidget {
   const _AnimatedBookmarkButton({
+    required this.wordKey,
     required this.isSaved,
     required this.isSaving,
     required this.onPressed,
   });
 
+  final String wordKey;
   final bool isSaved;
   final bool isSaving;
   final VoidCallback onPressed;
@@ -620,96 +624,299 @@ class _AnimatedBookmarkButton extends StatefulWidget {
       _AnimatedBookmarkButtonState();
 }
 
-class _AnimatedBookmarkButtonState extends State<_AnimatedBookmarkButton> {
+class _AnimatedBookmarkButtonState extends State<_AnimatedBookmarkButton>
+    with TickerProviderStateMixin {
+  late final AnimationController _entranceController;
+  late final Animation<double> _entranceScale;
+  late final Animation<double> _entranceOpacity;
+
+  late final AnimationController _pulseController;
+  late final Animation<double> _pulseHalo;
+
+  late final AnimationController _toggleBounceController;
+  late final Animation<double> _toggleScale;
+
   bool _hovered = false;
   bool _pressed = false;
+  bool _animationsDisabled = false;
+  bool _didStartInitial = false;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _entranceController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 450),
+    );
+    _entranceScale = TweenSequence<double>(<TweenSequenceItem<double>>[
+      TweenSequenceItem<double>(
+        tween: Tween<double>(begin: 0.88, end: 1.05).chain(
+          CurveTween(curve: Curves.easeOutCubic),
+        ),
+        weight: 60,
+      ),
+      TweenSequenceItem<double>(
+        tween: Tween<double>(begin: 1.05, end: 1.0).chain(
+          CurveTween(curve: Curves.easeInOutCubic),
+        ),
+        weight: 40,
+      ),
+    ]).animate(_entranceController);
+    _entranceOpacity = CurvedAnimation(
+      parent: _entranceController,
+      curve: const Interval(0.0, 0.45, curve: Curves.easeOut),
+    );
+
+    // Subtle 2-beat halo pulse for unsaved words, then stops cleanly.
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1600),
+    );
+    _pulseHalo = TweenSequence<double>(<TweenSequenceItem<double>>[
+      TweenSequenceItem<double>(
+        tween: Tween<double>(begin: 0.0, end: 1.0),
+        weight: 25,
+      ),
+      TweenSequenceItem<double>(
+        tween: Tween<double>(begin: 1.0, end: 0.0),
+        weight: 25,
+      ),
+      TweenSequenceItem<double>(
+        tween: Tween<double>(begin: 0.0, end: 0.85),
+        weight: 25,
+      ),
+      TweenSequenceItem<double>(
+        tween: Tween<double>(begin: 0.85, end: 0.0),
+        weight: 25,
+      ),
+    ]).animate(
+      CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
+    );
+
+    _toggleBounceController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 260),
+    );
+    _toggleScale = TweenSequence<double>(<TweenSequenceItem<double>>[
+      TweenSequenceItem<double>(
+        tween: Tween<double>(begin: 1.0, end: 1.08).chain(
+          CurveTween(curve: Curves.easeOutCubic),
+        ),
+        weight: 45,
+      ),
+      TweenSequenceItem<double>(
+        tween: Tween<double>(begin: 1.08, end: 1.0).chain(
+          CurveTween(curve: Curves.easeInOutCubic),
+        ),
+        weight: 55,
+      ),
+    ]).animate(_toggleBounceController);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final disabled = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    _animationsDisabled = disabled;
+    if (disabled) {
+      _entranceController.value = 1.0;
+      _pulseController.stop();
+      _pulseController.value = 0.0;
+      _toggleBounceController.value = 0.0;
+    } else if (!_didStartInitial) {
+      _didStartInitial = true;
+      _playEntrance();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _AnimatedBookmarkButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.wordKey != widget.wordKey) {
+      if (!_animationsDisabled) {
+        _playEntrance();
+      } else {
+        _entranceController.value = 1.0;
+      }
+    } else if (oldWidget.isSaved != widget.isSaved) {
+      if (widget.isSaved) {
+        _pulseController.stop();
+        _pulseController.value = 0.0;
+      }
+      if (!_animationsDisabled) {
+        _toggleBounceController.forward(from: 0.0);
+      }
+    }
+  }
+
+  void _playEntrance() {
+    _entranceController.forward(from: 0.0);
+    if (!widget.isSaved) {
+      _pulseController.forward(from: 0.0);
+    } else {
+      _pulseController.stop();
+      _pulseController.value = 0.0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _entranceController.dispose();
+    _pulseController.dispose();
+    _toggleBounceController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final isSaved = widget.isSaved;
     final bgColor = isSaved
-        ? LexiconColors.emeraldSage
-        : _hovered
-        ? LexiconColors.warmSand
-        : LexiconColors.paperElevated;
+        ? LexiconColors.successBg
+        : LexiconColors.buttercreamActive;
     final borderColor = isSaved
         ? LexiconColors.emeraldSage
-        : _hovered
-        ? LexiconColors.terracotta
-        : LexiconColors.hairlineRule;
+        : LexiconColors.cobalt;
     final fgColor = isSaved
-        ? LexiconColors.paperElevated
-        : LexiconColors.obsidianInk;
+        ? LexiconColors.emeraldSage
+        : LexiconColors.cobalt;
 
-    return MouseRegion(
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      child: GestureDetector(
-        onTapDown: (_) => setState(() => _pressed = true),
-        onTapUp: (_) => setState(() => _pressed = false),
-        onTapCancel: () => setState(() => _pressed = false),
-        child: AnimatedScale(
-          scale: _pressed ? 0.96 : 1.0,
-          duration: const Duration(milliseconds: 120),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              key: const ValueKey<String>('word_detail_save_button'),
-              borderRadius: BorderRadius.circular(12),
-              onTap: widget.isSaving ? null : widget.onPressed,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 220),
-                curve: Curves.easeOutCubic,
-                constraints: const BoxConstraints(minHeight: 42),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
-                  color: bgColor,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: borderColor, width: 1.25),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    if (widget.isSaving)
-                      SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: fgColor,
-                        ),
-                      )
-                    else
-                      AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 180),
-                        child: Icon(
-                          isSaved
-                              ? Icons.bookmark_rounded
-                              : Icons.bookmark_border_rounded,
-                          key: ValueKey<bool>(isSaved),
-                          size: 18,
-                          color: isSaved ? fgColor : LexiconColors.terracotta,
-                        ),
+    final interactionScale = _pressed
+        ? 0.96
+        : _hovered
+        ? 1.03
+        : 1.0;
+
+    return AnimatedBuilder(
+      animation: Listenable.merge(<Listenable>[
+        _entranceController,
+        _pulseController,
+        _toggleBounceController,
+      ]),
+      builder: (context, _) {
+        final combinedScale =
+            (_animationsDisabled ? 1.0 : _entranceScale.value) *
+            (_animationsDisabled ? 1.0 : _toggleScale.value) *
+            interactionScale;
+        final opacity = _animationsDisabled ? 1.0 : _entranceOpacity.value;
+        final pulse = (!_animationsDisabled && !isSaved)
+            ? _pulseHalo.value
+            : 0.0;
+
+        return Opacity(
+          opacity: opacity.clamp(0.0, 1.0),
+          child: Transform.scale(
+            scale: combinedScale,
+            child: MouseRegion(
+              cursor: widget.isSaving
+                  ? SystemMouseCursors.basic
+                  : SystemMouseCursors.click,
+              onEnter: (_) => setState(() => _hovered = true),
+              onExit: (_) => setState(() => _hovered = false),
+              child: GestureDetector(
+                onTapDown: (_) => setState(() => _pressed = true),
+                onTapUp: (_) => setState(() => _pressed = false),
+                onTapCancel: () => setState(() => _pressed = false),
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    key: const ValueKey<String>('word_detail_save_button'),
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: widget.isSaving ? null : widget.onPressed,
+                    child: AnimatedContainer(
+                      duration: _animationsDisabled
+                          ? Duration.zero
+                          : const Duration(milliseconds: 220),
+                      curve: Curves.easeOutCubic,
+                      constraints: const BoxConstraints(minHeight: 48),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 22,
+                        vertical: 12,
                       ),
-                    const SizedBox(width: 8),
-                    Text(
-                      isSaved ? 'Saved' : 'Save',
-                      style: LexiconTheme.sansStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: fgColor,
+                      decoration: BoxDecoration(
+                        color: bgColor,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: borderColor, width: 1.5),
+                        boxShadow: <BoxShadow>[
+                          BoxShadow(
+                            color: (isSaved
+                                    ? LexiconColors.emeraldSage
+                                    : LexiconColors.cobalt)
+                                .withValues(
+                                  alpha: _hovered ? 0.22 : 0.12,
+                                ),
+                            blurRadius: _hovered ? 16 : 12,
+                            offset: Offset(0, _hovered ? 6 : 4),
+                          ),
+                          if (pulse > 0.01)
+                            BoxShadow(
+                              color: LexiconColors.buttercreamActive
+                                  .withValues(alpha: 0.45 * pulse),
+                              blurRadius: 10 + (pulse * 10),
+                              spreadRadius: 2 + (pulse * 3),
+                            ),
+                        ],
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          if (widget.isSaving)
+                            SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: fgColor,
+                              ),
+                            )
+                          else
+                            AnimatedScale(
+                              scale: _hovered ? 1.12 : 1.0,
+                              duration: _animationsDisabled
+                                  ? Duration.zero
+                                  : const Duration(milliseconds: 160),
+                              curve: Curves.easeOutBack,
+                              child: AnimatedSwitcher(
+                                duration: _animationsDisabled
+                                    ? Duration.zero
+                                    : const Duration(milliseconds: 180),
+                                child: Icon(
+                                  isSaved
+                                      ? Icons.bookmark_rounded
+                                      : Icons.bookmark_add_outlined,
+                                  key: ValueKey<bool>(isSaved),
+                                  size: 20,
+                                  color: fgColor,
+                                ),
+                              ),
+                            ),
+                          const SizedBox(width: 9),
+                          AnimatedSwitcher(
+                            duration: _animationsDisabled
+                                ? Duration.zero
+                                : const Duration(milliseconds: 180),
+                            child: Text(
+                              isSaved
+                                  ? 'Saved in Collection'
+                                  : 'Save to Collection',
+                              key: ValueKey<bool>(isSaved),
+                              style: LexiconTheme.sansStyle(
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w700,
+                                color: fgColor,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
@@ -775,9 +982,9 @@ class _BilingualCorePane extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        color: LexiconColors.paperElevated,
+        color: LexiconColors.buttercream,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: LexiconColors.hairlineRule),
+        border: Border.all(color: LexiconColors.buttercreamBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -787,7 +994,7 @@ class _BilingualCorePane extends StatelessWidget {
             style: LexiconTheme.monoStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
-              color: LexiconColors.slateInk,
+              color: LexiconColors.obsidianInk.withValues(alpha: 0.78),
               letterSpacing: 0.7,
             ),
           ),
@@ -813,30 +1020,30 @@ class _BilingualCorePane extends StatelessWidget {
                     vertical: 5,
                   ),
                   decoration: BoxDecoration(
-                    color: LexiconColors.warmSand,
+                    color: LexiconColors.paperElevated,
                     borderRadius: BorderRadius.circular(100),
-                    border: Border.all(color: LexiconColors.hairlineRule),
+                    border: Border.all(color: LexiconColors.buttercreamBorder),
                   ),
                   child: Text(
                     entry.hindiTransliteration.trim(),
                     style: LexiconTheme.monoStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,
-                      color: LexiconColors.terracotta,
+                      color: LexiconColors.cobalt,
                     ),
                   ),
                 ),
             ],
           ),
           const SizedBox(height: 14),
-          const Divider(color: LexiconColors.hairlineRule, height: 1),
+          const Divider(color: LexiconColors.buttercreamBorder, height: 1),
           const SizedBox(height: 14),
           Text(
             entry.simpleExplanation.trim(),
             style: LexiconTheme.sansStyle(
               fontSize: 16,
               fontWeight: FontWeight.w500,
-              color: LexiconColors.obsidianInk,
+              color: LexiconColors.wotdBodyInk,
               height: 1.6,
             ),
           ),
@@ -845,11 +1052,11 @@ class _BilingualCorePane extends StatelessWidget {
             Container(
               padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
               decoration: BoxDecoration(
-                color: LexiconColors.antiqueBrass.withValues(alpha: 0.08),
+                color: LexiconColors.paperElevated.withValues(alpha: 0.78),
                 borderRadius: BorderRadius.circular(10),
                 border: const Border(
                   left: BorderSide(
-                    color: LexiconColors.antiqueBrass,
+                    color: LexiconColors.cobalt,
                     width: 3,
                   ),
                 ),
@@ -862,7 +1069,7 @@ class _BilingualCorePane extends StatelessWidget {
                     style: LexiconTheme.monoStyle(
                       fontSize: 10.5,
                       fontWeight: FontWeight.w700,
-                      color: const Color(0xFF6B4E04),
+                      color: LexiconColors.cobalt,
                       letterSpacing: 0.6,
                     ),
                   ),
@@ -897,7 +1104,7 @@ class _MarginaliaPane extends StatelessWidget {
         (
           label: 'USAGE CONTEXT',
           body: entry.usageNote.trim(),
-          accent: LexiconColors.terracotta,
+          accent: LexiconColors.cobalt,
         ),
       if (entry.toneNote.trim().isNotEmpty)
         (
@@ -909,14 +1116,14 @@ class _MarginaliaPane extends StatelessWidget {
         (
           label: 'CONFUSED WORDS',
           body: entry.confusedWordsNote.trim(),
-          accent: LexiconColors.antiqueBrass,
+          accent: LexiconColors.vermilion,
         ),
     ];
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
       decoration: BoxDecoration(
-        color: LexiconColors.warmSand.withValues(alpha: 0.45),
+        color: LexiconColors.paperElevated,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: LexiconColors.hairlineRule),
       ),
@@ -1040,7 +1247,7 @@ class _MeaningGroupBlock extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
-              color: LexiconColors.terracotta.withValues(alpha: 0.1),
+              color: LexiconColors.audioActiveBg,
               borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
@@ -1049,7 +1256,7 @@ class _MeaningGroupBlock extends StatelessWidget {
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
                 fontStyle: FontStyle.italic,
-                color: LexiconColors.terracotta,
+                color: LexiconColors.cobalt,
               ),
             ),
           ),
@@ -1061,7 +1268,7 @@ class _MeaningGroupBlock extends StatelessWidget {
             ),
             if (i < group.definitions.length - 1) ...<Widget>[
               const SizedBox(height: 12),
-              const Divider(color: LexiconColors.hairlineRule, height: 1),
+              const Divider(color: LexiconColors.softDivider, height: 1),
               const SizedBox(height: 12),
             ],
           ],
@@ -1094,7 +1301,7 @@ class _NumberedDefinitionRow extends StatelessWidget {
             style: LexiconTheme.monoStyle(
               fontSize: 12.5,
               fontWeight: FontWeight.w700,
-              color: LexiconColors.terracotta,
+              color: LexiconColors.cobalt,
             ),
           ),
         ),
@@ -1165,8 +1372,8 @@ class _LexicalNetworkSection extends StatelessWidget {
         if (details.synonyms.isNotEmpty) ...<Widget>[
           _RelationGroup(
             title: 'Synonyms',
-            accentColor: LexiconColors.emeraldSage,
-            chipFill: const Color(0xFFDCEBE3).withValues(alpha: 0.65),
+            accentColor: LexiconColors.cobalt,
+            chipFill: LexiconColors.warmSand,
             relations: details.synonyms,
             onTapWord: onLookupRelatedWord,
           ),
@@ -1176,7 +1383,7 @@ class _LexicalNetworkSection extends StatelessWidget {
           _RelationGroup(
             title: 'Antonyms',
             accentColor: LexiconColors.errorCrimson,
-            chipFill: const Color(0xFFF7DCDF).withValues(alpha: 0.58),
+            chipFill: LexiconColors.errorBg.withValues(alpha: 0.65),
             relations: details.antonyms,
             onTapWord: onLookupRelatedWord,
           ),
@@ -1185,8 +1392,8 @@ class _LexicalNetworkSection extends StatelessWidget {
         if (details.easierAlternatives.isNotEmpty) ...<Widget>[
           _RelationGroup(
             title: 'Easier Alternatives',
-            accentColor: const Color(0xFF7D5A04),
-            chipFill: const Color(0xFFF5ECCF).withValues(alpha: 0.7),
+            accentColor: LexiconColors.obsidianInk,
+            chipFill: LexiconColors.buttercream,
             relations: details.easierAlternatives,
             onTapWord: onLookupRelatedWord,
           ),
@@ -1195,8 +1402,8 @@ class _LexicalNetworkSection extends StatelessWidget {
         if (details.relatedWords.isNotEmpty)
           _RelationGroup(
             title: 'Related Words',
-            accentColor: LexiconColors.terracotta,
-            chipFill: const Color(0xFFF6DFD8).withValues(alpha: 0.65),
+            accentColor: LexiconColors.cobalt,
+            chipFill: LexiconColors.audioActiveBg,
             relations: details.relatedWords,
             showRelationshipTag: true,
             onTapWord: onLookupRelatedWord,
@@ -1422,7 +1629,7 @@ class _ContextualExamplesSection extends StatelessWidget {
                         vertical: 3,
                       ),
                       decoration: BoxDecoration(
-                        color: LexiconColors.terracotta.withValues(alpha: 0.1),
+                        color: LexiconColors.audioActiveBg,
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
@@ -1430,7 +1637,7 @@ class _ContextualExamplesSection extends StatelessWidget {
                         style: LexiconTheme.monoStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w700,
-                          color: LexiconColors.terracotta,
+                          color: LexiconColors.cobalt,
                         ),
                       ),
                     ),
@@ -1450,7 +1657,7 @@ class _ContextualExamplesSection extends StatelessWidget {
                 ),
                 if (i < examples.length - 1) ...<Widget>[
                   const SizedBox(height: 14),
-                  const Divider(color: LexiconColors.hairlineRule, height: 1),
+                  const Divider(color: LexiconColors.softDivider, height: 1),
                   const SizedBox(height: 14),
                 ],
               ],
@@ -1481,7 +1688,7 @@ class _SectionHeading extends StatelessWidget {
           style: LexiconTheme.monoStyle(
             fontSize: 11,
             fontWeight: FontWeight.w700,
-            color: LexiconColors.terracotta,
+            color: LexiconColors.cobalt,
             letterSpacing: 0.8,
           ),
         ),
@@ -1545,8 +1752,8 @@ class _WordDetailSkeletonState extends State<WordDetailSkeleton>
       animation: _controller,
       builder: (context, _) {
         final pulseColor = Color.lerp(
-          LexiconColors.warmSand,
-          const Color(0xFFE5DCC9),
+          LexiconColors.skeletonBase,
+          LexiconColors.skeletonHighlight,
           _controller.value,
         )!;
 
@@ -1672,12 +1879,12 @@ class WordErrorCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: LexiconColors.errorCrimson.withValues(alpha: 0.1),
+              color: LexiconColors.errorBg,
               borderRadius: BorderRadius.circular(12),
             ),
             child: const Icon(
               Icons.error_outline_rounded,
-              color: LexiconColors.errorCrimson,
+              color: LexiconColors.vermilion,
               size: 22,
             ),
           ),

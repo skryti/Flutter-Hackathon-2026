@@ -203,24 +203,17 @@ class _LexiconHeroState extends State<LexiconHero>
     return LayoutBuilder(
       builder: (context, constraints) {
         final isDesktop = constraints.maxWidth >= kHeroDesktopBreakpoint;
+        final isLargeDesktop = constraints.maxWidth >= 1100;
         final parallaxProgress = (_scrollValue / 280.0).clamp(0.0, 1.0);
 
         return Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(isDesktop ? 24 : 20),
             border: Border.all(color: LexiconColors.hairlineRule),
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: <Color>[
-                LexiconColors.paperElevated,
-                LexiconColors.canvasParchment,
-                Color(0xFFF3ECDF),
-              ],
-            ),
+            color: LexiconColors.paperElevated,
             boxShadow: <BoxShadow>[
               BoxShadow(
-                color: LexiconColors.obsidianInk.withValues(alpha: 0.045),
+                color: LexiconColors.obsidianInk.withValues(alpha: 0.05),
                 blurRadius: 24,
                 offset: const Offset(0, 10),
               ),
@@ -233,6 +226,7 @@ class _LexiconHeroState extends State<LexiconHero>
                     context,
                     chips: chips,
                     isRecent: isRecent,
+                    isLargeDesktop: isLargeDesktop,
                     parallaxProgress: parallaxProgress,
                   )
                 : _buildMobileStage(
@@ -251,17 +245,23 @@ class _LexiconHeroState extends State<LexiconHero>
     BuildContext context, {
     required List<String> chips,
     required bool isRecent,
+    required bool isLargeDesktop,
     required double parallaxProgress,
   }) {
     final theme = Theme.of(context);
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(32, 28, 24, 28),
+      padding: EdgeInsets.fromLTRB(
+        isLargeDesktop ? 36 : 28,
+        isLargeDesktop ? 34 : 26,
+        isLargeDesktop ? 32 : 24,
+        isLargeDesktop ? 34 : 26,
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: <Widget>[
           Expanded(
-            flex: 6,
+            flex: 7,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
@@ -274,23 +274,20 @@ class _LexiconHeroState extends State<LexiconHero>
                 Text(
                   'Every word carries\na world of nuance.',
                   style: LexiconTheme.serifStyle(
-                    fontSize: 38,
-                    fontWeight: FontWeight.w600,
-                    height: 1.08,
-                    letterSpacing: -0.9,
+                    fontSize: isLargeDesktop ? 52 : 40,
+                    fontWeight: FontWeight.w700,
+                    height: 1.06,
+                    letterSpacing: -1.1,
                   ),
                 ),
-                const SizedBox(height: 12),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 520),
-                  child: Text(
-                    'Search any English word for verified meanings, IPA & audio '
-                    'pronunciation, concise Hindi nuance, and memorable context.',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: LexiconColors.slateInk,
-                      fontSize: 15,
-                      height: 1.55,
-                    ),
+                const SizedBox(height: 14),
+                Text(
+                  'Search any English word for verified meanings, IPA & audio '
+                  'pronunciation, concise Hindi nuance, and memorable context.',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: LexiconColors.bodyInk,
+                    fontSize: isLargeDesktop ? 16 : 15,
+                    height: 1.5,
                   ),
                 ),
                 const SizedBox(height: 22),
@@ -310,7 +307,7 @@ class _LexiconHeroState extends State<LexiconHero>
               ],
             ),
           ),
-          const SizedBox(width: 24),
+          SizedBox(width: isLargeDesktop ? 36 : 24),
           Expanded(
             flex: 5,
             child: _InteractivePrismStage(
@@ -365,7 +362,7 @@ class _LexiconHeroState extends State<LexiconHero>
               Text(
                 'Verified meanings, IPA audio, concise Hindi, and living examples.',
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: LexiconColors.slateInk,
+                  color: LexiconColors.bodyInk,
                   fontSize: 13.5,
                   height: 1.45,
                 ),
@@ -411,7 +408,7 @@ class _HeroMastheadRow extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
           decoration: BoxDecoration(
-            color: LexiconColors.warmSand,
+            color: LexiconColors.paperElevated,
             borderRadius: BorderRadius.circular(100),
             border: Border.all(color: LexiconColors.hairlineRule),
           ),
@@ -422,7 +419,7 @@ class _HeroMastheadRow extends StatelessWidget {
                 width: 7,
                 height: 7,
                 decoration: const BoxDecoration(
-                  color: LexiconColors.terracotta,
+                  color: LexiconColors.vermilion,
                   shape: BoxShape.circle,
                 ),
               ),
@@ -450,10 +447,10 @@ class _HeroMastheadRow extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
               decoration: BoxDecoration(
-                color: LexiconColors.antiqueBrass.withValues(alpha: 0.12),
+                color: LexiconColors.buttercream,
                 borderRadius: BorderRadius.circular(100),
                 border: Border.all(
-                  color: LexiconColors.antiqueBrass.withValues(alpha: 0.45),
+                  color: LexiconColors.buttercreamBorder,
                 ),
               ),
               child: Row(
@@ -462,7 +459,7 @@ class _HeroMastheadRow extends StatelessWidget {
                   const Icon(
                     Icons.auto_awesome_rounded,
                     size: 13,
-                    color: LexiconColors.antiqueBrass,
+                    color: LexiconColors.vermilion,
                   ),
                   const SizedBox(width: 5),
                   Flexible(
@@ -473,7 +470,7 @@ class _HeroMastheadRow extends StatelessWidget {
                       style: LexiconTheme.monoStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
-                        color: const Color(0xFF6B4E04),
+                        color: LexiconColors.obsidianInk,
                       ),
                     ),
                   ),
@@ -546,7 +543,7 @@ class _HeroSearchBar extends StatelessWidget {
                 hintText: 'Search a word (e.g., serendipity, candid)…',
                 hintStyle: LexiconTheme.sansStyle(
                   fontSize: compact ? 14 : 15,
-                  color: LexiconColors.slateInk,
+                  color: LexiconColors.placeholderInk,
                 ),
                 border: InputBorder.none,
                 enabledBorder: InputBorder.none,
@@ -677,15 +674,19 @@ class _InteractivePrismStage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return RepaintBoundary(
-      child: SizedBox(
-        height: 320,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final stageSize = Size(constraints.maxWidth, constraints.maxHeight);
-            final rotateY = tilt.dx * 0.22;
-            final rotateX = -tilt.dy * 0.18 + (parallaxProgress * 0.08);
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final stageHeight = (constraints.maxWidth * 0.56).clamp(
+            280.0,
+            310.0,
+          );
+          final stageSize = Size(constraints.maxWidth, stageHeight);
+          final rotateY = tilt.dx * 0.22;
+          final rotateX = -tilt.dy * 0.18 + (parallaxProgress * 0.08);
 
-            return MouseRegion(
+          return SizedBox(
+            height: stageHeight,
+            child: MouseRegion(
               onHover: (event) =>
                   onPointerHoverOrMove(event.localPosition, stageSize),
               onExit: (_) => onPointerExit(),
@@ -713,18 +714,7 @@ class _InteractivePrismStage extends StatelessWidget {
                           border: Border.all(
                             color: LexiconColors.hairlineRule,
                           ),
-                          gradient: RadialGradient(
-                            center: Alignment(
-                              tilt.dx * 0.25,
-                              -0.1 + tilt.dy * 0.2,
-                            ),
-                            radius: 0.95,
-                            colors: <Color>[
-                              LexiconColors.paperElevated,
-                              LexiconColors.warmSand.withValues(alpha: 0.72),
-                              LexiconColors.canvasParchment,
-                            ],
-                          ),
+                          color: LexiconColors.diagramIvory,
                         ),
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(20),
@@ -742,9 +732,9 @@ class _InteractivePrismStage extends StatelessWidget {
                   },
                 ),
               ),
-            );
-          },
-        ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -779,7 +769,7 @@ class _CompactMobileAtlasBanner extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: <Color>[
-                LexiconColors.warmSand,
+                LexiconColors.diagramIvory,
                 LexiconColors.paperElevated,
               ],
             ),
@@ -822,15 +812,15 @@ class _CompactMobileAtlasBanner extends StatelessWidget {
                       children: <Widget>[
                         _SpecimenPill(
                           text: 'serendipity',
-                          accent: LexiconColors.terracotta,
+                          accent: LexiconColors.vermilion,
                         ),
                         _SpecimenPill(
                           text: 'सौभाग्य',
-                          accent: LexiconColors.emeraldSage,
+                          accent: LexiconColors.cobalt,
                         ),
                         _SpecimenPill(
                           text: '/ˈluː.sɪd/',
-                          accent: LexiconColors.antiqueBrass,
+                          accent: LexiconColors.vermilion,
                         ),
                       ],
                     ),
@@ -1011,7 +1001,7 @@ class _LexiconPrismPainter extends CustomPainter {
       size.width * 0.5 + tilt.dx * 8,
       size.height * 0.5 - parallaxProgress * 18 + tilt.dy * 6,
     );
-    final baseRadius = math.min(size.width, size.height) * 0.30;
+    final baseRadius = math.min(size.width, size.height) * 0.32;
     final focalLength = baseRadius * 4.4;
     final angle = phase * math.pi * 2.0;
 
@@ -1065,8 +1055,8 @@ class _LexiconPrismPainter extends CustomPainter {
 
       final faceAlpha = (0.04 + (avgZ + 0.5) * 0.06).clamp(0.03, 0.14);
       final faceColor = i0 == 0
-          ? LexiconColors.terracotta.withValues(alpha: faceAlpha)
-          : LexiconColors.antiqueBrass.withValues(alpha: faceAlpha);
+          ? LexiconColors.cobalt.withValues(alpha: faceAlpha * 0.8)
+          : LexiconColors.buttercreamActive.withValues(alpha: faceAlpha);
       canvas.drawPath(path, Paint()..color = faceColor);
     }
 
@@ -1086,7 +1076,7 @@ class _LexiconPrismPainter extends CustomPainter {
         projectedInner[edge.$1],
         projectedInner[edge.$2],
         Paint()
-          ..color = LexiconColors.emeraldSage.withValues(alpha: alpha)
+          ..color = LexiconColors.cobalt.withValues(alpha: alpha * 0.7)
           ..strokeWidth = 1.4
           ..strokeCap = StrokeCap.round,
       );
@@ -1104,8 +1094,8 @@ class _LexiconPrismPainter extends CustomPainter {
       final avgZ = entry.$2;
       final t = ((avgZ + 1.0) / 2.0).clamp(0.0, 1.0);
       final color = Color.lerp(
-        LexiconColors.obsidianInk.withValues(alpha: 0.16),
-        LexiconColors.terracotta.withValues(alpha: 0.88),
+        LexiconColors.cobalt.withValues(alpha: 0.25),
+        LexiconColors.cobalt.withValues(alpha: 0.88),
         t,
       )!;
       canvas.drawLine(
@@ -1123,8 +1113,8 @@ class _LexiconPrismPainter extends CustomPainter {
       final depth = transformedOuter[i].z;
       final t = ((depth + 1.0) / 2.0).clamp(0.0, 1.0);
       final nodeColor = i < 2
-          ? LexiconColors.terracotta
-          : (i.isEven ? LexiconColors.antiqueBrass : LexiconColors.obsidianInk);
+          ? LexiconColors.vermilion
+          : (i.isEven ? LexiconColors.vermilion : LexiconColors.cobalt);
       final radius = 2.6 + t * 2.2;
       canvas.drawCircle(
         projectedOuter[i],
@@ -1154,13 +1144,13 @@ class _LexiconPrismPainter extends CustomPainter {
     final ringPaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.0
-      ..color = LexiconColors.hairlineRule.withValues(alpha: 0.9);
+      ..color = LexiconColors.diagramRing;
 
     canvas.drawCircle(center, baseRadius * 1.15, ringPaint);
     canvas.drawCircle(
       center,
       baseRadius * 1.48,
-      ringPaint..color = LexiconColors.antiqueBrass.withValues(alpha: 0.24),
+      ringPaint..color = LexiconColors.diagramRing,
     );
 
     // Tilted elliptical meridian track.
@@ -1176,7 +1166,7 @@ class _LexiconPrismPainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.0
-        ..color = LexiconColors.terracotta.withValues(alpha: 0.24),
+        ..color = LexiconColors.cobalt.withValues(alpha: 0.24),
     );
     canvas.restore();
 
@@ -1209,11 +1199,11 @@ class _LexiconPrismPainter extends CustomPainter {
     required double ry,
   }) {
     const items = <(String, Color, double, double)>[
-      ('serendipity', LexiconColors.terracotta, 0.0, 0.35),
-      ('सौभाग्य', LexiconColors.emeraldSage, 1.35, -0.25),
-      ('/ˈluː.sɪd/', LexiconColors.antiqueBrass, 2.55, 0.18),
-      ('eloquent', LexiconColors.obsidianInk, 3.85, -0.32),
-      ('ephemeral', LexiconColors.terracotta, 5.10, 0.12),
+      ('serendipity', LexiconColors.vermilion, 0.0, 0.35),
+      ('सौभाग्य', LexiconColors.cobalt, 1.35, -0.25),
+      ('/ˈluː.sɪd/', LexiconColors.vermilion, 2.55, 0.18),
+      ('eloquent', LexiconColors.cobalt, 3.85, -0.32),
+      ('ephemeral', LexiconColors.vermilion, 5.10, 0.12),
     ];
 
     final projected = <_ProjectedSpecimen>[];
@@ -1331,12 +1321,12 @@ class _CompactAtlasPainter extends CustomPainter {
     canvas.drawCircle(
       focal,
       54,
-      ringPaint..color = LexiconColors.antiqueBrass.withValues(alpha: 0.25),
+      ringPaint..color = LexiconColors.diagramRing,
     );
     canvas.drawCircle(
       focal,
       36,
-      ringPaint..color = LexiconColors.terracotta.withValues(alpha: 0.28),
+      ringPaint..color = LexiconColors.cobalt.withValues(alpha: 0.28),
     );
 
     // Miniature 2.5D diamond prism emblem on the right side of the banner.
@@ -1349,7 +1339,7 @@ class _CompactAtlasPainter extends CustomPainter {
     final ridge = Offset(focal.dx + dx, focal.dy + 3);
 
     final edgePaint = Paint()
-      ..color = LexiconColors.terracotta.withValues(alpha: 0.65)
+      ..color = LexiconColors.cobalt.withValues(alpha: 0.78)
       ..strokeWidth = 1.25
       ..strokeCap = StrokeCap.round;
 

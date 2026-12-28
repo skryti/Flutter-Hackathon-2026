@@ -8,6 +8,7 @@ import '../screens/discover_screen.dart';
 import '../screens/explore_screen.dart';
 import '../screens/game_lab_screen.dart';
 import '../theme/lexicon_theme.dart';
+import '../widgets/alphabet_rain_easter_egg.dart';
 import '../widgets/auth_sheet.dart';
 
 /// Top-level sections in the Wordkeep navigation shell.
@@ -118,6 +119,8 @@ class _WordkeepShellState extends State<WordkeepShell> {
 
             return Scaffold(
               appBar: AppBar(
+                backgroundColor: LexiconColors.cobalt,
+                foregroundColor: LexiconColors.canvasParchment,
                 titleSpacing: 16,
                 title: Row(
                   children: <Widget>[
@@ -130,6 +133,7 @@ class _WordkeepShellState extends State<WordkeepShell> {
                         style: LexiconTheme.serifStyle(
                           fontSize: 21,
                           fontWeight: FontWeight.w700,
+                          color: LexiconColors.canvasParchment,
                         ),
                       ),
                     ),
@@ -148,8 +152,9 @@ class _WordkeepShellState extends State<WordkeepShell> {
               body: bodyContent,
               bottomNavigationBar: Container(
                 decoration: const BoxDecoration(
+                  color: LexiconColors.cobalt,
                   border: Border(
-                    top: BorderSide(color: LexiconColors.hairlineRule),
+                    top: BorderSide(color: LexiconColors.cobaltDark),
                   ),
                 ),
                 child: NavigationBar(
@@ -241,116 +246,190 @@ class _DesktopNavRail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final disableAnimations =
+        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+
+    const navItems = <({
+      WordkeepSection section,
+      IconData icon,
+      IconData selectedIcon,
+      String label,
+    })>[
+      (
+        section: WordkeepSection.explore,
+        icon: Icons.explore_outlined,
+        selectedIcon: Icons.explore_rounded,
+        label: 'Explore',
+      ),
+      (
+        section: WordkeepSection.collection,
+        icon: Icons.bookmarks_outlined,
+        selectedIcon: Icons.bookmarks_rounded,
+        label: 'Collection',
+      ),
+      (
+        section: WordkeepSection.discover,
+        icon: Icons.auto_awesome_outlined,
+        selectedIcon: Icons.auto_awesome_rounded,
+        label: 'Discover',
+      ),
+      (
+        section: WordkeepSection.gameLab,
+        icon: Icons.bolt_outlined,
+        selectedIcon: Icons.bolt_rounded,
+        label: 'Game Lab',
+      ),
+    ];
+
     return Container(
-      width: extended ? 256 : 88,
+      width: extended ? 252 : 88,
       decoration: const BoxDecoration(
-        color: LexiconColors.paperElevated,
+        color: LexiconColors.cobalt,
         border: Border(
-          right: BorderSide(color: LexiconColors.hairlineRule),
+          right: BorderSide(color: LexiconColors.cobaltDark),
         ),
       ),
       child: Column(
         children: <Widget>[
-          Expanded(
-            child: NavigationRail(
-              extended: extended,
-              minWidth: 86,
-              minExtendedWidth: 252,
-              backgroundColor: LexiconColors.paperElevated,
-              labelType: extended
-                  ? NavigationRailLabelType.none
-                  : NavigationRailLabelType.all,
-              selectedIndex: activeSection.index,
-              onDestinationSelected: (index) =>
-                  onSelectSection(WordkeepSection.values[index]),
-              leading: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  extended ? 16 : 8,
-                  18,
-                  extended ? 16 : 8,
-                  20,
-                ),
-                child: extended
-                    ? Row(
-                        children: <Widget>[
-                          const _BrandMonogramBadge(size: 36),
-                          const SizedBox(width: 11),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: <Widget>[
-                                FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: Alignment.centerLeft,
-                                  child: Text(
-                                    appName,
-                                    maxLines: 1,
-                                    softWrap: false,
-                                    style: LexiconTheme.serifStyle(
-                                      fontSize: 21,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                                Text(
-                                  'Lexicon Atelier',
-                                  overflow: TextOverflow.ellipsis,
-                                  style: LexiconTheme.monoStyle(
-                                    fontSize: 10,
-                                    color: LexiconColors.slateInk,
-                                  ),
-                                ),
-                              ],
+          if (extended) ...<Widget>[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 26),
+              child: Row(
+                children: <Widget>[
+                  const _BrandMonogramBadge(size: 36),
+                  const SizedBox(width: 11),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            appName,
+                            maxLines: 1,
+                            softWrap: false,
+                            style: LexiconTheme.serifStyle(
+                              fontSize: 21,
+                              fontWeight: FontWeight.w700,
+                              color: LexiconColors.canvasParchment,
                             ),
                           ),
-                        ],
-                      )
-                    : Column(
-                        children: <Widget>[
-                          const _BrandMonogramBadge(size: 36),
-                          const SizedBox(height: 6),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              appName,
-                              maxLines: 1,
-                              softWrap: false,
-                              style: LexiconTheme.serifStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
+                        ),
+                        Text(
+                          'Lexicon Atelier',
+                          overflow: TextOverflow.ellipsis,
+                          style: LexiconTheme.monoStyle(
+                            fontSize: 10,
+                            color: LexiconColors.sidebarSubtitle,
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              destinations: const <NavigationRailDestination>[
-                NavigationRailDestination(
-                  icon: Icon(Icons.explore_outlined),
-                  selectedIcon: Icon(Icons.explore_rounded),
-                  label: Text('Explore'),
-                ),
-                NavigationRailDestination(
-                  icon: Icon(Icons.bookmarks_outlined),
-                  selectedIcon: Icon(Icons.bookmarks_rounded),
-                  label: Text('Collection'),
-                ),
-                NavigationRailDestination(
-                  icon: Icon(Icons.auto_awesome_outlined),
-                  selectedIcon: Icon(Icons.auto_awesome_rounded),
-                  label: Text('Discover'),
-                ),
-                NavigationRailDestination(
-                  icon: Icon(Icons.bolt_outlined),
-                  selectedIcon: Icon(Icons.bolt_rounded),
-                  label: Text('Game Lab'),
-                ),
-              ],
             ),
-          ),
-          const Divider(color: LexiconColors.hairlineRule, height: 1),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.symmetric(horizontal: 15),
+                children: <Widget>[
+                  for (final item in navItems) ...<Widget>[
+                    _DesktopSidebarNavPill(
+                      icon: item.icon,
+                      selectedIcon: item.selectedIcon,
+                      label: item.label,
+                      selected: activeSection == item.section,
+                      disableAnimations: disableAnimations,
+                      onTap: () => onSelectSection(item.section),
+                    ),
+                    const SizedBox(height: 6),
+                  ],
+                ],
+              ),
+            ),
+          ] else
+            Expanded(
+              child: NavigationRail(
+                extended: false,
+                minWidth: 86,
+                backgroundColor: LexiconColors.cobalt,
+                useIndicator: true,
+                indicatorColor: LexiconColors.buttercreamActive,
+                indicatorShape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                selectedIconTheme: const IconThemeData(
+                  color: LexiconColors.cobalt,
+                  size: 22,
+                ),
+                unselectedIconTheme: const IconThemeData(
+                  color: LexiconColors.sidebarInactive,
+                  size: 22,
+                ),
+                selectedLabelTextStyle: LexiconTheme.sansStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: LexiconColors.buttercreamActive,
+                ),
+                unselectedLabelTextStyle: LexiconTheme.sansStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: LexiconColors.sidebarInactive,
+                ),
+                labelType: NavigationRailLabelType.all,
+                selectedIndex: activeSection.index,
+                onDestinationSelected: (index) =>
+                    onSelectSection(WordkeepSection.values[index]),
+                leading: Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 18, 8, 20),
+                  child: Column(
+                    children: <Widget>[
+                      const _BrandMonogramBadge(size: 36),
+                      const SizedBox(height: 6),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          appName,
+                          maxLines: 1,
+                          softWrap: false,
+                          style: LexiconTheme.serifStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: LexiconColors.canvasParchment,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                destinations: const <NavigationRailDestination>[
+                  NavigationRailDestination(
+                    icon: Icon(Icons.explore_outlined),
+                    selectedIcon: Icon(Icons.explore_rounded),
+                    label: Text('Explore'),
+                  ),
+                  NavigationRailDestination(
+                    icon: Icon(Icons.bookmarks_outlined),
+                    selectedIcon: Icon(Icons.bookmarks_rounded),
+                    label: Text('Collection'),
+                  ),
+                  NavigationRailDestination(
+                    icon: Icon(Icons.auto_awesome_outlined),
+                    selectedIcon: Icon(Icons.auto_awesome_rounded),
+                    label: Text('Discover'),
+                  ),
+                  NavigationRailDestination(
+                    icon: Icon(Icons.bolt_outlined),
+                    selectedIcon: Icon(Icons.bolt_rounded),
+                    label: Text('Game Lab'),
+                  ),
+                ],
+              ),
+            ),
+          const Divider(color: LexiconColors.cobaltDark, height: 1),
           Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.fromLTRB(15, 14, 15, 16),
             child: _RailAccountPill(
               extended: extended,
               isAuthenticated: isAuthenticated,
@@ -364,34 +443,222 @@ class _DesktopNavRail extends StatelessWidget {
   }
 }
 
-class _BrandMonogramBadge extends StatelessWidget {
+class _DesktopSidebarNavPill extends StatefulWidget {
+  const _DesktopSidebarNavPill({
+    required this.icon,
+    required this.selectedIcon,
+    required this.label,
+    required this.selected,
+    required this.disableAnimations,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final IconData selectedIcon;
+  final String label;
+  final bool selected;
+  final bool disableAnimations;
+  final VoidCallback onTap;
+
+  @override
+  State<_DesktopSidebarNavPill> createState() => _DesktopSidebarNavPillState();
+}
+
+class _DesktopSidebarNavPillState extends State<_DesktopSidebarNavPill> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final isSelected = widget.selected;
+    final bgColor = isSelected
+        ? LexiconColors.buttercreamActive
+        : _hovered
+        ? const Color(0x1AFFFFFF)
+        : Colors.transparent;
+    final fgColor = isSelected
+        ? LexiconColors.cobalt
+        : const Color(0xFFE8ECF5);
+
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: Semantics(
+        button: true,
+        selected: isSelected,
+        label: widget.label,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: widget.onTap,
+            child: AnimatedContainer(
+              duration: widget.disableAnimations
+                  ? Duration.zero
+                  : const Duration(milliseconds: 200),
+              curve: Curves.easeOutCubic,
+              height: 46,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              decoration: BoxDecoration(
+                color: bgColor,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Row(
+                children: <Widget>[
+                  Icon(
+                    isSelected ? widget.selectedIcon : widget.icon,
+                    size: 21,
+                    color: fgColor,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      widget.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: LexiconTheme.sansStyle(
+                        fontSize: 14,
+                        fontWeight: isSelected
+                            ? FontWeight.w700
+                            : FontWeight.w600,
+                        color: fgColor,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BrandMonogramBadge extends StatefulWidget {
   const _BrandMonogramBadge({required this.size});
 
   final double size;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: LexiconColors.terracotta,
-        borderRadius: BorderRadius.circular(10),
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: LexiconColors.terracotta.withValues(alpha: 0.25),
-            blurRadius: 8,
-            offset: const Offset(0, 3),
-          ),
-        ],
+  State<_BrandMonogramBadge> createState() => _BrandMonogramBadgeState();
+}
+
+class _BrandMonogramBadgeState extends State<_BrandMonogramBadge>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _tapController;
+  late final Animation<double> _tapScale;
+  late final Animation<double> _tapTilt;
+  bool _hovered = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _tapController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 280),
+    );
+    _tapScale = TweenSequence<double>(<TweenSequenceItem<double>>[
+      TweenSequenceItem<double>(
+        tween: Tween<double>(begin: 1.0, end: 0.88).chain(
+          CurveTween(curve: Curves.easeOutCubic),
+        ),
+        weight: 28,
       ),
-      child: Text(
-        appMonogram,
-        style: LexiconTheme.serifStyle(
-          fontSize: size * 0.56,
-          fontWeight: FontWeight.w700,
-          color: LexiconColors.paperElevated,
+      TweenSequenceItem<double>(
+        tween: Tween<double>(begin: 0.88, end: 1.14).chain(
+          CurveTween(curve: Curves.easeOutBack),
+        ),
+        weight: 42,
+      ),
+      TweenSequenceItem<double>(
+        tween: Tween<double>(begin: 1.14, end: 1.0).chain(
+          CurveTween(curve: Curves.easeInOutCubic),
+        ),
+        weight: 30,
+      ),
+    ]).animate(_tapController);
+    _tapTilt = TweenSequence<double>(<TweenSequenceItem<double>>[
+      TweenSequenceItem<double>(
+        tween: Tween<double>(begin: 0.0, end: -0.10),
+        weight: 25,
+      ),
+      TweenSequenceItem<double>(
+        tween: Tween<double>(begin: -0.10, end: 0.11),
+        weight: 35,
+      ),
+      TweenSequenceItem<double>(
+        tween: Tween<double>(begin: 0.11, end: 0.0),
+        weight: 40,
+      ),
+    ]).animate(_tapController);
+  }
+
+  @override
+  void dispose() {
+    _tapController.dispose();
+    super.dispose();
+  }
+
+  void _handleTap() {
+    final disableAnimations =
+        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (!disableAnimations) {
+      _tapController.forward(from: 0.0);
+    }
+    AlphabetRainEasterEgg.trigger(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final disableAnimations =
+        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final hoverScale = (!_hovered || disableAnimations) ? 1.0 : 1.06;
+    final hoverAngle = (!_hovered || disableAnimations) ? 0.0 : -0.07;
+
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _handleTap,
+        child: AnimatedBuilder(
+          animation: _tapController,
+          builder: (context, child) {
+            final scale =
+                (disableAnimations ? 1.0 : _tapScale.value) * hoverScale;
+            final angle =
+                (disableAnimations ? 0.0 : _tapTilt.value) + hoverAngle;
+            return Transform.rotate(
+              angle: angle,
+              child: Transform.scale(scale: scale, child: child),
+            );
+          },
+          child: Container(
+            width: widget.size,
+            height: widget.size,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: LexiconColors.vermilion,
+              borderRadius: BorderRadius.circular(10),
+              boxShadow: <BoxShadow>[
+                BoxShadow(
+                  color: LexiconColors.vermilion.withValues(alpha: 0.25),
+                  blurRadius: 8,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: Text(
+              appMonogram,
+              style: LexiconTheme.serifStyle(
+                fontSize: widget.size * 0.56,
+                fontWeight: FontWeight.w700,
+                color: LexiconColors.canvasParchment,
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -414,11 +681,11 @@ class _RailAccountPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bgColor = isAuthenticated
-        ? LexiconColors.emeraldSage.withValues(alpha: 0.12)
-        : LexiconColors.warmSand;
+        ? LexiconColors.buttercreamActive.withValues(alpha: 0.16)
+        : LexiconColors.sidebarSignInFill;
     final fgColor = isAuthenticated
-        ? LexiconColors.emeraldSage
-        : LexiconColors.obsidianInk;
+        ? LexiconColors.buttercreamActive
+        : LexiconColors.canvasParchment;
 
     return Tooltip(
       message: isAuthenticated
@@ -429,6 +696,7 @@ class _RailAccountPill extends StatelessWidget {
         child: InkWell(
           key: const ValueKey<String>('shell_account_button'),
           borderRadius: BorderRadius.circular(12),
+          hoverColor: LexiconColors.sidebarSignInHover,
           onTap: onTap,
           child: Container(
             width: double.infinity,
@@ -441,8 +709,8 @@ class _RailAccountPill extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
                 color: isAuthenticated
-                    ? LexiconColors.emeraldSage.withValues(alpha: 0.35)
-                    : LexiconColors.hairlineRule,
+                    ? LexiconColors.buttercreamActive.withValues(alpha: 0.55)
+                    : LexiconColors.sidebarSignInBorder,
               ),
             ),
             child: extended
@@ -520,12 +788,12 @@ class _MobileAccountButton extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         minimumSize: const Size(0, 36),
         backgroundColor: isAuthenticated
-            ? LexiconColors.emeraldSage.withValues(alpha: 0.1)
-            : LexiconColors.paperElevated,
+            ? LexiconColors.buttercreamActive.withValues(alpha: 0.16)
+            : LexiconColors.sidebarSignInFill,
         side: BorderSide(
           color: isAuthenticated
-              ? LexiconColors.emeraldSage.withValues(alpha: 0.35)
-              : LexiconColors.hairlineRule,
+              ? LexiconColors.buttercreamActive.withValues(alpha: 0.55)
+              : LexiconColors.sidebarSignInBorder,
         ),
       ),
       icon: Icon(
@@ -534,8 +802,8 @@ class _MobileAccountButton extends StatelessWidget {
             : Icons.person_outline_rounded,
         size: 16,
         color: isAuthenticated
-            ? LexiconColors.emeraldSage
-            : LexiconColors.obsidianInk,
+            ? LexiconColors.buttercreamActive
+            : LexiconColors.canvasParchment,
       ),
       label: Text(
         isAuthenticated ? 'Account' : 'Sign In',
@@ -543,8 +811,8 @@ class _MobileAccountButton extends StatelessWidget {
           fontSize: 12.5,
           fontWeight: FontWeight.w700,
           color: isAuthenticated
-              ? LexiconColors.emeraldSage
-              : LexiconColors.obsidianInk,
+              ? LexiconColors.buttercreamActive
+              : LexiconColors.canvasParchment,
         ),
       ),
     );

@@ -417,14 +417,14 @@ class _CollectionScreenState extends State<CollectionScreen> {
 
         return SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(
-            isWide ? 28 : 16,
-            isWide ? 32 : 18,
-            isWide ? 28 : 16,
+            isWide ? 32 : 16,
+            isWide ? 28 : 18,
+            isWide ? 32 : 16,
             40,
           ),
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 960),
+              constraints: const BoxConstraints(maxWidth: 1400),
               child: isWide
                   ? Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -490,14 +490,14 @@ class _CollectionScreenState extends State<CollectionScreen> {
 
         return SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(
+            isWide ? 32 : 16,
             isWide ? 28 : 16,
-            isWide ? 24 : 16,
-            isWide ? 28 : 16,
+            isWide ? 32 : 16,
             40,
           ),
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1120),
+              constraints: const BoxConstraints(maxWidth: 1680),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
@@ -568,7 +568,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
             style: LexiconTheme.monoStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
-              color: LexiconColors.terracotta,
+              color: LexiconColors.cobalt,
               letterSpacing: 0.7,
             ),
           ),
@@ -651,7 +651,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       decoration: BoxDecoration(
-                        color: LexiconColors.warmSand,
+                        color: LexiconColors.paperElevated,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: LexiconColors.hairlineRule),
                       ),
@@ -904,7 +904,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
               physics: const NeverScrollableScrollPhysics(),
               itemCount: _historyItems.length,
               separatorBuilder: (context, index) =>
-                  const Divider(color: LexiconColors.hairlineRule, height: 1),
+                  const Divider(color: LexiconColors.softDivider, height: 1),
               itemBuilder: (context, index) {
                 final item = _historyItems[index];
                 final isBusy = _savingHistoryIds.contains(item.id);
@@ -944,7 +944,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                                       item.wordEntry.primaryPos.toUpperCase(),
                                       style: LexiconTheme.monoStyle(
                                         fontSize: 10.5,
-                                        color: LexiconColors.terracotta,
+                                        color: LexiconColors.cobalt,
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
@@ -971,9 +971,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                             vertical: 6,
                           ),
                           decoration: BoxDecoration(
-                            color: LexiconColors.emeraldSage.withValues(
-                              alpha: 0.12,
-                            ),
+                            color: LexiconColors.successBg,
                             borderRadius: BorderRadius.circular(100),
                           ),
                           child: Row(
@@ -1034,15 +1032,16 @@ class _CollectionScreenState extends State<CollectionScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
-              color: LexiconColors.antiqueBrass.withValues(alpha: 0.14),
+              color: LexiconColors.buttercream,
               borderRadius: BorderRadius.circular(100),
+              border: Border.all(color: LexiconColors.buttercreamBorder),
             ),
             child: Text(
               'COMING SOON · PHASE 2 READING COMPANION',
               style: LexiconTheme.monoStyle(
                 fontSize: 10.5,
                 fontWeight: FontWeight.w700,
-                color: const Color(0xFF6B4E04),
+                color: LexiconColors.obsidianInk,
               ),
             ),
           ),
@@ -1077,7 +1076,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
             ],
           ),
           const SizedBox(height: 18),
-          const Divider(color: LexiconColors.hairlineRule, height: 1),
+          const Divider(color: LexiconColors.softDivider, height: 1),
           const SizedBox(height: 16),
           if (_isLoadingBooks)
             const Center(child: CircularProgressIndicator())
@@ -1175,7 +1174,7 @@ class _GuestVaultStoryCard extends StatelessWidget {
             style: LexiconTheme.monoStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
-              color: LexiconColors.terracotta,
+              color: LexiconColors.cobalt,
               letterSpacing: 0.7,
             ),
           ),
@@ -1288,7 +1287,7 @@ class _SavedWordCard extends StatelessWidget {
               ),
               _TagPill(
                 label: entry.primaryPos.toUpperCase(),
-                color: LexiconColors.terracotta,
+                color: LexiconColors.cobalt,
               ),
               _TagPill(
                 label: view.savedWord.source.toUpperCase(),
@@ -1340,11 +1339,11 @@ class _SavedWordCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
               decoration: BoxDecoration(
-                color: LexiconColors.antiqueBrass.withValues(alpha: 0.09),
+                color: LexiconColors.buttercream,
                 borderRadius: BorderRadius.circular(10),
                 border: const Border(
                   left: BorderSide(
-                    color: LexiconColors.antiqueBrass,
+                    color: LexiconColors.cobalt,
                     width: 3,
                   ),
                 ),

@@ -324,14 +324,14 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
 
         return SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(
+            isWide ? 32 : 16,
             isWide ? 28 : 16,
-            isWide ? 24 : 16,
-            isWide ? 28 : 16,
+            isWide ? 32 : 16,
             40,
           ),
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1120),
+              constraints: const BoxConstraints(maxWidth: 1680),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
@@ -379,7 +379,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                     style: LexiconTheme.monoStyle(
                       fontSize: 10.5,
                       fontWeight: FontWeight.w700,
-                      color: LexiconColors.terracotta,
+                      color: LexiconColors.cobalt,
                       letterSpacing: 0.7,
                     ),
                   ),
@@ -423,7 +423,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                 style: FilledButton.styleFrom(
                   backgroundColor: isSaved
                       ? LexiconColors.emeraldSage
-                      : LexiconColors.terracotta,
+                      : LexiconColors.cobalt,
                 ),
                 icon: Icon(
                   isSaved
@@ -463,7 +463,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
       key: const ValueKey<String>('discover_history_panel'),
       padding: EdgeInsets.all(isWide ? 22 : 16),
       decoration: BoxDecoration(
-        color: LexiconColors.warmSand.withValues(alpha: 0.45),
+        color: LexiconColors.diagramIvory,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: LexiconColors.hairlineRule),
       ),
@@ -536,7 +536,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
               physics: const NeverScrollableScrollPhysics(),
               itemCount: _historyItems.length,
               separatorBuilder: (context, index) =>
-                  const Divider(color: LexiconColors.hairlineRule, height: 1),
+                  const Divider(color: LexiconColors.softDivider, height: 1),
               itemBuilder: (context, index) {
                 final item = _historyItems[index];
                 return Padding(
@@ -631,7 +631,7 @@ class _DiscoveryActionBadge extends StatelessWidget {
     final (Color color, IconData icon) = switch (normalized) {
       'saved' => (LexiconColors.emeraldSage, Icons.bookmark_rounded),
       'skipped' => (LexiconColors.slateInk, Icons.skip_next_rounded),
-      _ => (LexiconColors.antiqueBrass, Icons.visibility_outlined),
+      _ => (LexiconColors.cobalt, Icons.visibility_outlined),
     };
 
     return Container(

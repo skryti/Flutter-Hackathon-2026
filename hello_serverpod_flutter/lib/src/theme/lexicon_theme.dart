@@ -1,18 +1,55 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// "Lexicon Atelier" color palette — light editorial ink & warm parchment.
+/// Cobalt Ink + Alabaster + Buttercream + Tomato-Vermilion color palette.
 abstract final class LexiconColors {
-  static const Color canvasParchment = Color(0xFFF7F3EB);
-  static const Color paperElevated = Color(0xFFFFFDF8);
-  static const Color warmSand = Color(0xFFEFE8DA);
-  static const Color obsidianInk = Color(0xFF16161A);
-  static const Color slateInk = Color(0xFF55535E);
-  static const Color terracotta = Color(0xFFC84B31);
-  static const Color emeraldSage = Color(0xFF2D6A4F);
-  static const Color antiqueBrass = Color(0xFFB8860B);
-  static const Color hairlineRule = Color(0xFFE2D9C8);
-  static const Color errorCrimson = Color(0xFFA62639);
+  // Core Surfaces & Borders
+  static const Color canvasParchment = Color(0xFFF7F4EE); // Warm Alabaster Paper
+  static const Color paperElevated = Color(0xFFFFFFFF); // Crisp White
+  static const Color warmSand = Color(0xFFF3EEE3); // Warm Cream-Stone
+  static const Color diagramIvory = Color(0xFFFAF8F3); // Soft Ivory
+  static const Color diagramRing = Color(0xFFE5DFD3); // Astrolabe Circle Ring
+  static const Color hairlineRule = Color(0xFFDDD7CC); // Warm Stone 1px Border
+  static const Color softDivider = Color(0xFFEAE4D8); // Soft Internal Divider
+
+  // Brand Cobalt Ink Blue
+  static const Color cobalt = Color(0xFF18367A); // Primary Cobalt Ink Blue
+  static const Color cobaltDark = Color(0xFF122B63); // Rail Divider & Hover
+  static const Color cobaltPressed = Color(0xFF0E214E); // Button Pressed
+  static const Color sidebarSubtitle = Color(0xFFCBD5EC); // Soft Ice-Blue-Cream
+  static const Color sidebarInactive = Color(0xD9E8ECF5); // ~85% opacity
+  static const Color mobileNavInactive = Color(0xFFD8E0F0);
+  static const Color sidebarHoverFill = Color(0x14FFFFFF); // rgba(255,255,255,0.08)
+  static const Color sidebarSignInFill = Color(0x1AFFFFFF); // rgba(255,255,255,0.10)
+  static const Color sidebarSignInHover = Color(0x29FFFFFF); // rgba(255,255,255,0.16)
+  static const Color sidebarSignInBorder = Color(0x38F7F4EE); // rgba(247,244,238,0.22)
+
+  // Highlight / Buttercream Accent Surfaces
+  static const Color buttercream = Color(0xFFF8E8AA); // Soft Buttercream Yellow
+  static const Color buttercreamActive = Color(0xFFF6DC83); // Active Nav Pill
+  static const Color buttercreamBorder = Color(0xFFE8D38A); // Warm Gold Hairline
+  static const Color buttercreamStar = Color(0xFFFCEFC0); // Corner Star Watermark
+
+  // Typography / Ink Colors
+  static const Color obsidianInk = Color(0xFF1B2335); // Deep Charcoal-Navy
+  static const Color bodyInk = Color(0xFF3D4659); // Slate-Navy Body Copy
+  static const Color slateInk = Color(0xFF626B7D); // Secondary / Muted Labels
+  static const Color placeholderInk = Color(0xFF7B8291); // Input Placeholder
+  static const Color wotdBodyInk = Color(0xFF353D4D); // Copy on Buttercream
+
+  // Micro-Accent (use sparingly) & Semantic Feedback
+  static const Color vermilion = Color(0xFFD94E3B); // Tomato-Vermilion
+  static const Color terracotta = vermilion; // Backwards-compatible alias
+  static const Color antiqueBrass = buttercreamBorder; // Backwards-compatible alias
+  static const Color emeraldSage = Color(0xFF245C46); // Success Text/Border
+  static const Color successBg = Color(0xFFE5F2EC); // Success Fill
+  static const Color errorCrimson = Color(0xFFB93B2A); // Error Text/Border
+  static const Color errorBg = Color(0xFFFBEAE7); // Error Fill
+  static const Color audioActiveBg = Color(0xFFE6ECF8); // Active Audio / Soft Cobalt Tint
+
+  // Loading Skeleton
+  static const Color skeletonBase = Color(0xFFECE7DC);
+  static const Color skeletonHighlight = Color(0xFFFAF8F3);
 }
 
 /// Central theme and typography factory for the "Lexicon Atelier" visual system.
@@ -113,41 +150,41 @@ abstract final class LexiconTheme {
     );
   }
 
-  /// Builds the cohesive light editorial [ThemeData] for Wordkeep.
+  /// Builds the cohesive light editorial [ThemeData] for VocabExplore.
   static ThemeData light() {
     const colorScheme = ColorScheme(
       brightness: Brightness.light,
-      primary: LexiconColors.terracotta,
+      primary: LexiconColors.cobalt,
       onPrimary: LexiconColors.paperElevated,
-      primaryContainer: Color(0xFFF6DFD8),
-      onPrimaryContainer: Color(0xFF5D1D10),
+      primaryContainer: LexiconColors.audioActiveBg,
+      onPrimaryContainer: LexiconColors.cobalt,
       secondary: LexiconColors.emeraldSage,
       onSecondary: LexiconColors.paperElevated,
-      secondaryContainer: Color(0xFFDCEBE3),
-      onSecondaryContainer: Color(0xFF133827),
-      tertiary: LexiconColors.antiqueBrass,
-      onTertiary: LexiconColors.paperElevated,
-      tertiaryContainer: Color(0xFFF5ECCF),
-      onTertiaryContainer: Color(0xFF4D3802),
+      secondaryContainer: LexiconColors.successBg,
+      onSecondaryContainer: LexiconColors.emeraldSage,
+      tertiary: LexiconColors.buttercreamActive,
+      onTertiary: LexiconColors.obsidianInk,
+      tertiaryContainer: LexiconColors.buttercream,
+      onTertiaryContainer: LexiconColors.obsidianInk,
       error: LexiconColors.errorCrimson,
       onError: LexiconColors.paperElevated,
-      errorContainer: Color(0xFFF7DCDF),
-      onErrorContainer: Color(0xFF5A0F1B),
+      errorContainer: LexiconColors.errorBg,
+      onErrorContainer: LexiconColors.errorCrimson,
       surface: LexiconColors.paperElevated,
       onSurface: LexiconColors.obsidianInk,
-      onSurfaceVariant: LexiconColors.slateInk,
+      onSurfaceVariant: LexiconColors.bodyInk,
       surfaceContainerLowest: LexiconColors.paperElevated,
       surfaceContainerLow: LexiconColors.canvasParchment,
       surfaceContainer: LexiconColors.warmSand,
-      surfaceContainerHigh: Color(0xFFE8DFCE),
-      surfaceContainerHighest: Color(0xFFE1D7C4),
+      surfaceContainerHigh: LexiconColors.softDivider,
+      surfaceContainerHighest: LexiconColors.skeletonBase,
       outline: LexiconColors.hairlineRule,
-      outlineVariant: LexiconColors.hairlineRule,
-      shadow: Color(0x1F16161A),
-      scrim: Color(0x6616161A),
+      outlineVariant: LexiconColors.softDivider,
+      shadow: Color(0x0D1B2335),
+      scrim: Color(0x4718367A),
       inverseSurface: LexiconColors.obsidianInk,
-      onInverseSurface: LexiconColors.paperElevated,
-      inversePrimary: Color(0xFFF29A86),
+      onInverseSurface: LexiconColors.canvasParchment,
+      inversePrimary: LexiconColors.buttercreamActive,
     );
 
     final fallbackTextTheme = ThemeData(
@@ -214,11 +251,11 @@ abstract final class LexiconTheme {
         fontWeight: FontWeight.w600,
       ),
       bodyLarge: baseSans.bodyLarge?.copyWith(
-        color: LexiconColors.obsidianInk,
+        color: LexiconColors.bodyInk,
         height: 1.55,
       ),
       bodyMedium: baseSans.bodyMedium?.copyWith(
-        color: LexiconColors.obsidianInk,
+        color: LexiconColors.bodyInk,
         height: 1.5,
       ),
       bodySmall: baseSans.bodySmall?.copyWith(
@@ -250,19 +287,21 @@ abstract final class LexiconTheme {
       scaffoldBackgroundColor: LexiconColors.canvasParchment,
       textTheme: textTheme,
       dividerTheme: const DividerThemeData(
-        color: LexiconColors.hairlineRule,
+        color: LexiconColors.softDivider,
         thickness: 1,
         space: 1,
       ),
       appBarTheme: AppBarTheme(
-        backgroundColor: LexiconColors.canvasParchment,
-        foregroundColor: LexiconColors.obsidianInk,
+        backgroundColor: LexiconColors.cobalt,
+        foregroundColor: LexiconColors.canvasParchment,
         elevation: 0,
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
-        titleTextStyle: textTheme.titleLarge,
+        titleTextStyle: textTheme.titleLarge?.copyWith(
+          color: LexiconColors.canvasParchment,
+        ),
         shape: const Border(
-          bottom: BorderSide(color: LexiconColors.hairlineRule),
+          bottom: BorderSide(color: LexiconColors.cobaltDark),
         ),
       ),
       cardTheme: CardThemeData(
@@ -279,14 +318,14 @@ abstract final class LexiconTheme {
         filled: true,
         fillColor: LexiconColors.paperElevated,
         hintStyle: textTheme.bodyMedium?.copyWith(
-          color: LexiconColors.slateInk,
+          color: LexiconColors.placeholderInk,
         ),
         labelStyle: textTheme.bodyMedium?.copyWith(
           color: LexiconColors.slateInk,
           fontWeight: FontWeight.w500,
         ),
         floatingLabelStyle: textTheme.bodySmall?.copyWith(
-          color: LexiconColors.terracotta,
+          color: LexiconColors.cobalt,
           fontWeight: FontWeight.w600,
         ),
         contentPadding: const EdgeInsets.symmetric(
@@ -304,7 +343,7 @@ abstract final class LexiconTheme {
         focusedBorder: OutlineInputBorder(
           borderRadius: borderRadius14,
           borderSide: const BorderSide(
-            color: LexiconColors.terracotta,
+            color: LexiconColors.cobalt,
             width: 1.5,
           ),
         ),
@@ -322,7 +361,7 @@ abstract final class LexiconTheme {
       ),
       chipTheme: ChipThemeData(
         backgroundColor: LexiconColors.warmSand,
-        selectedColor: LexiconColors.terracotta.withValues(alpha: 0.14),
+        selectedColor: LexiconColors.buttercreamActive,
         disabledColor: LexiconColors.warmSand.withValues(alpha: 0.5),
         side: const BorderSide(color: LexiconColors.hairlineRule),
         shape: RoundedRectangleBorder(
@@ -332,39 +371,72 @@ abstract final class LexiconTheme {
           color: LexiconColors.obsidianInk,
         ),
         secondaryLabelStyle: textTheme.labelMedium?.copyWith(
-          color: LexiconColors.terracotta,
+          color: LexiconColors.cobalt,
+          fontWeight: FontWeight.w700,
         ),
+        checkmarkColor: LexiconColors.cobalt,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       ),
       filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          backgroundColor: LexiconColors.terracotta,
-          foregroundColor: LexiconColors.paperElevated,
-          disabledBackgroundColor: LexiconColors.hairlineRule,
-          disabledForegroundColor: LexiconColors.slateInk,
-          elevation: 0,
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-          textStyle: textTheme.labelLarge,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+        style: ButtonStyle(
+          backgroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.disabled)) {
+              return LexiconColors.hairlineRule;
+            }
+            if (states.contains(WidgetState.pressed)) {
+              return LexiconColors.cobaltPressed;
+            }
+            if (states.contains(WidgetState.hovered)) {
+              return LexiconColors.cobaltDark;
+            }
+            return LexiconColors.cobalt;
+          }),
+          foregroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.disabled)) {
+              return LexiconColors.slateInk;
+            }
+            return LexiconColors.paperElevated;
+          }),
+          elevation: const WidgetStatePropertyAll(0),
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          ),
+          textStyle: WidgetStatePropertyAll(textTheme.labelLarge),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
           ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-          foregroundColor: LexiconColors.obsidianInk,
-          side: const BorderSide(color: LexiconColors.hairlineRule),
-          backgroundColor: LexiconColors.paperElevated,
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-          textStyle: textTheme.labelLarge,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+        style: ButtonStyle(
+          foregroundColor: const WidgetStatePropertyAll(
+            LexiconColors.obsidianInk,
+          ),
+          backgroundColor: const WidgetStatePropertyAll(
+            LexiconColors.paperElevated,
+          ),
+          side: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.hovered)) {
+              return const BorderSide(color: LexiconColors.cobalt);
+            }
+            return const BorderSide(color: LexiconColors.hairlineRule);
+          }),
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+          ),
+          textStyle: WidgetStatePropertyAll(textTheme.labelLarge),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
           ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: LexiconColors.terracotta,
+          foregroundColor: LexiconColors.cobalt,
           textStyle: textTheme.labelLarge,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           shape: RoundedRectangleBorder(
@@ -372,35 +444,55 @@ abstract final class LexiconTheme {
           ),
         ),
       ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          backgroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.selected)) {
+              return LexiconColors.cobalt;
+            }
+            return LexiconColors.softDivider;
+          }),
+          foregroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.selected)) {
+              return LexiconColors.paperElevated;
+            }
+            return LexiconColors.bodyInk;
+          }),
+          side: const WidgetStatePropertyAll(
+            BorderSide(color: LexiconColors.hairlineRule),
+          ),
+          textStyle: WidgetStatePropertyAll(textTheme.labelMedium),
+        ),
+      ),
       navigationRailTheme: NavigationRailThemeData(
-        backgroundColor: LexiconColors.paperElevated,
-        indicatorColor: LexiconColors.terracotta.withValues(alpha: 0.13),
+        backgroundColor: LexiconColors.cobalt,
+        indicatorColor: LexiconColors.buttercreamActive,
         selectedIconTheme: const IconThemeData(
-          color: LexiconColors.terracotta,
+          color: LexiconColors.cobalt,
           size: 22,
         ),
         unselectedIconTheme: const IconThemeData(
-          color: LexiconColors.slateInk,
+          color: LexiconColors.sidebarInactive,
           size: 22,
         ),
         selectedLabelTextStyle: textTheme.labelMedium?.copyWith(
-          color: LexiconColors.terracotta,
+          color: LexiconColors.buttercreamActive,
           fontWeight: FontWeight.w700,
         ),
         unselectedLabelTextStyle: textTheme.labelMedium?.copyWith(
-          color: LexiconColors.slateInk,
+          color: LexiconColors.sidebarInactive,
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: LexiconColors.paperElevated,
+        backgroundColor: LexiconColors.cobalt,
         surfaceTintColor: Colors.transparent,
-        indicatorColor: LexiconColors.terracotta.withValues(alpha: 0.13),
+        indicatorColor: LexiconColors.buttercreamActive,
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final isSelected = states.contains(WidgetState.selected);
           return IconThemeData(
             color: isSelected
-                ? LexiconColors.terracotta
-                : LexiconColors.slateInk,
+                ? LexiconColors.cobalt
+                : LexiconColors.mobileNavInactive,
             size: 22,
           );
         }),
@@ -408,8 +500,8 @@ abstract final class LexiconTheme {
           final isSelected = states.contains(WidgetState.selected);
           return textTheme.labelSmall?.copyWith(
             color: isSelected
-                ? LexiconColors.terracotta
-                : LexiconColors.slateInk,
+                ? LexiconColors.buttercreamActive
+                : LexiconColors.mobileNavInactive,
             fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
             letterSpacing: 0.1,
           );
@@ -426,8 +518,9 @@ abstract final class LexiconTheme {
       snackBarTheme: SnackBarThemeData(
         backgroundColor: LexiconColors.obsidianInk,
         contentTextStyle: textTheme.bodyMedium?.copyWith(
-          color: LexiconColors.paperElevated,
+          color: LexiconColors.canvasParchment,
         ),
+        actionTextColor: LexiconColors.buttercreamActive,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),

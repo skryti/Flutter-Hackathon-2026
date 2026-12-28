@@ -353,7 +353,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final isWide = constraints.maxWidth >= kHeroDesktopBreakpoint;
-        final horizontalPadding = isWide ? 28.0 : 16.0;
+        final horizontalPadding = isWide ? 32.0 : 16.0;
 
         return Scrollbar(
           controller: _scrollController,
@@ -361,13 +361,13 @@ class _ExploreScreenState extends State<ExploreScreen> {
             controller: _scrollController,
             padding: EdgeInsets.fromLTRB(
               horizontalPadding,
-              isWide ? 24 : 14,
+              isWide ? 28 : 14,
               horizontalPadding,
-              40,
+              isWide ? 32 : 40,
             ),
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1120),
+                constraints: const BoxConstraints(maxWidth: 1680),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
@@ -390,7 +390,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                               recordHistory: true,
                             ),
                     ),
-                    const SizedBox(height: 28),
+                    const SizedBox(height: 22),
                     _buildResultStage(context),
                   ],
                 ),
@@ -486,9 +486,10 @@ class _ExploreWelcomePanel extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final isWide = constraints.maxWidth >= kHeroDesktopBreakpoint;
+        final isLargeDesktop = constraints.maxWidth >= 1100;
 
         final guideCard = Container(
-          padding: const EdgeInsets.all(24),
+          padding: EdgeInsets.all(isWide ? 26 : 20),
           decoration: BoxDecoration(
             color: LexiconColors.paperElevated,
             borderRadius: BorderRadius.circular(20),
@@ -496,47 +497,56 @@ class _ExploreWelcomePanel extends StatelessWidget {
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: <Widget>[
-              Text(
-                'THREE-LAYER LEXICON ENGINE',
-                style: LexiconTheme.monoStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: LexiconColors.terracotta,
-                  letterSpacing: 0.7,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                'Look up any word to unlock its living dossier.',
-                style: LexiconTheme.serifStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w600,
-                  color: LexiconColors.obsidianInk,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                'Every entry pairs verified dictionary phonetics & audio with '
-                'concise Hindi nuance, tone guidance, commonly confused words, '
-                'and clickable synonyms & contrasts.',
-                style: LexiconTheme.sansStyle(
-                  fontSize: 14.5,
-                  color: LexiconColors.slateInk,
-                  height: 1.55,
-                ),
-              ),
-              const SizedBox(height: 18),
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  OutlinedButton.icon(
-                    onPressed: onFocusSearch,
-                    icon: const Icon(Icons.search_rounded, size: 18),
-                    label: const Text('Type a word above'),
+                  Text(
+                    'THREE-LAYER LEXICON ENGINE',
+                    style: LexiconTheme.monoStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: LexiconColors.cobalt,
+                      letterSpacing: 0.7,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Look up any word to unlock its living dossier.',
+                    style: LexiconTheme.serifStyle(
+                      fontSize: isLargeDesktop ? 26 : 22,
+                      fontWeight: FontWeight.w700,
+                      height: 1.18,
+                      color: LexiconColors.obsidianInk,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Every entry pairs verified dictionary phonetics & audio with '
+                    'concise Hindi nuance, tone guidance, commonly confused words, '
+                    'and clickable synonyms & contrasts.',
+                    style: LexiconTheme.sansStyle(
+                      fontSize: isLargeDesktop ? 15.5 : 14.5,
+                      color: LexiconColors.bodyInk,
+                      height: 1.5,
+                    ),
                   ),
                 ],
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: 18),
+                child: Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: <Widget>[
+                    OutlinedButton.icon(
+                      onPressed: onFocusSearch,
+                      icon: const Icon(Icons.search_rounded, size: 18),
+                      label: const Text('Type a word above'),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -547,87 +557,102 @@ class _ExploreWelcomePanel extends StatelessWidget {
         }
 
         final dailyCard = Container(
-          padding: const EdgeInsets.all(24),
+          padding: EdgeInsets.all(isWide ? 26 : 20),
           decoration: BoxDecoration(
-            color: LexiconColors.warmSand.withValues(alpha: 0.55),
+            color: LexiconColors.buttercream,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: LexiconColors.antiqueBrass.withValues(alpha: 0.4),
+              color: LexiconColors.buttercreamBorder,
             ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: <Widget>[
-              Row(
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  const Icon(
-                    Icons.auto_awesome_rounded,
-                    size: 16,
-                    color: LexiconColors.antiqueBrass,
-                  ),
-                  const SizedBox(width: 7),
-                  Text(
-                    'WORD OF THE DAY',
-                    style: LexiconTheme.monoStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: const Color(0xFF6B4E04),
-                      letterSpacing: 0.7,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Text(
-                wotd.entry.displayWord,
-                style: LexiconTheme.serifStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w600,
-                  color: LexiconColors.obsidianInk,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 10,
-                runSpacing: 6,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: <Widget>[
-                  Text(
-                    wotd.entry.primaryPos.toUpperCase(),
-                    style: LexiconTheme.monoStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: LexiconColors.terracotta,
-                    ),
-                  ),
-                  if (wotd.entry.hindiMeaning.trim().isNotEmpty)
-                    Text(
-                      wotd.entry.hindiMeaning.trim(),
-                      style: LexiconTheme.sansStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: LexiconColors.obsidianInk,
+                  Row(
+                    children: <Widget>[
+                      const Icon(
+                        Icons.auto_awesome_rounded,
+                        size: 16,
+                        color: LexiconColors.vermilion,
                       ),
+                      const SizedBox(width: 7),
+                      Text(
+                        'WORD OF THE DAY',
+                        style: LexiconTheme.monoStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: LexiconColors.obsidianInk.withValues(
+                            alpha: 0.8,
+                          ),
+                          letterSpacing: 0.7,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    wotd.entry.displayWord,
+                    style: LexiconTheme.serifStyle(
+                      fontSize: isLargeDesktop ? 34 : 28,
+                      fontWeight: FontWeight.w700,
+                      height: 1.1,
+                      color: LexiconColors.obsidianInk,
                     ),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: <Widget>[
+                      Text(
+                        wotd.entry.primaryPos.toUpperCase(),
+                        style: LexiconTheme.monoStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: LexiconColors.obsidianInk,
+                        ),
+                      ),
+                      if (wotd.entry.hindiMeaning.trim().isNotEmpty)
+                        Text(
+                          wotd.entry.hindiMeaning.trim(),
+                          style: LexiconTheme.sansStyle(
+                            fontSize: isLargeDesktop ? 16 : 15,
+                            fontWeight: FontWeight.w600,
+                            color: LexiconColors.obsidianInk,
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    wotd.entry.simpleExplanation.trim(),
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: LexiconTheme.sansStyle(
+                      fontSize: isLargeDesktop ? 15.5 : 14.5,
+                      color: LexiconColors.wotdBodyInk,
+                      height: 1.48,
+                    ),
+                  ),
                 ],
               ),
-              const SizedBox(height: 10),
-              Text(
-                wotd.entry.simpleExplanation.trim(),
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-                style: LexiconTheme.sansStyle(
-                  fontSize: 14,
-                  color: LexiconColors.slateInk,
-                  height: 1.5,
+              Padding(
+                padding: const EdgeInsets.only(top: 18),
+                child: FilledButton.icon(
+                  key: const ValueKey<String>('explore_wotd_button'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: LexiconColors.cobalt,
+                    foregroundColor: LexiconColors.paperElevated,
+                  ),
+                  onPressed: () => onExploreWord(wotd.entry.word),
+                  icon: const Icon(Icons.arrow_forward_rounded, size: 17),
+                  label: const Text('Inspect Full Entry'),
                 ),
-              ),
-              const SizedBox(height: 16),
-              FilledButton.icon(
-                key: const ValueKey<String>('explore_wotd_button'),
-                onPressed: () => onExploreWord(wotd.entry.word),
-                icon: const Icon(Icons.arrow_forward_rounded, size: 17),
-                label: const Text('Inspect Full Entry'),
               ),
             ],
           ),
@@ -644,13 +669,15 @@ class _ExploreWelcomePanel extends StatelessWidget {
           );
         }
 
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Expanded(flex: 6, child: guideCard),
-            const SizedBox(width: 20),
-            Expanded(flex: 5, child: dailyCard),
-          ],
+        return IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Expanded(flex: 6, child: guideCard),
+              const SizedBox(width: 24),
+              Expanded(flex: 5, child: dailyCard),
+            ],
+          ),
         );
       },
     );

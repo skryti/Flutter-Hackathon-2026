@@ -302,14 +302,14 @@ class _GameLabScreenState extends State<GameLabScreen> {
 
         return SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(
+            isWide ? 32 : 16,
             isWide ? 28 : 16,
-            isWide ? 24 : 16,
-            isWide ? 28 : 16,
+            isWide ? 32 : 16,
             40,
           ),
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1120),
+              constraints: const BoxConstraints(maxWidth: 1680),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
@@ -344,7 +344,7 @@ class _GameLabScreenState extends State<GameLabScreen> {
             style: LexiconTheme.monoStyle(
               fontSize: 10.5,
               fontWeight: FontWeight.w700,
-              color: LexiconColors.terracotta,
+              color: LexiconColors.cobalt,
               letterSpacing: 0.7,
             ),
           ),
@@ -488,7 +488,7 @@ class _GameLabScreenState extends State<GameLabScreen> {
                   avatar: const Icon(
                     Icons.login_rounded,
                     size: 16,
-                    color: LexiconColors.terracotta,
+                    color: LexiconColors.cobalt,
                   ),
                   label: const Text('Sign in to save stats'),
                   onPressed: () => showAuthDialog(
@@ -501,7 +501,7 @@ class _GameLabScreenState extends State<GameLabScreen> {
             ],
           ),
           const SizedBox(height: 14),
-          const Divider(color: LexiconColors.hairlineRule, height: 1),
+          const Divider(color: LexiconColors.softDivider, height: 1),
           const SizedBox(height: 14),
           Wrap(
             spacing: 12,
@@ -520,12 +520,12 @@ class _GameLabScreenState extends State<GameLabScreen> {
               _StatPill(
                 label: 'STREAK',
                 value: '$streak',
-                accent: LexiconColors.terracotta,
+                accent: LexiconColors.vermilion,
               ),
               _StatPill(
                 label: 'BEST STREAK',
                 value: '$best',
-                accent: LexiconColors.antiqueBrass,
+                accent: LexiconColors.cobalt,
               ),
             ],
           ),
@@ -572,15 +572,16 @@ class _GameLabScreenState extends State<GameLabScreen> {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: LexiconColors.warmSand,
+                  color: LexiconColors.buttercream,
                   borderRadius: BorderRadius.circular(100),
+                  border: Border.all(color: LexiconColors.buttercreamBorder),
                 ),
                 child: Text(
                   'REPLACE BASIC WORD: “${challenge.basicWord.toUpperCase()}”',
                   style: LexiconTheme.monoStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color: LexiconColors.terracotta,
+                    color: LexiconColors.obsidianInk,
                   ),
                 ),
               ),
@@ -658,14 +659,14 @@ class _GameLabScreenState extends State<GameLabScreen> {
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
                         color: result.isCorrect
-                            ? const Color(0xFFDCEBE3).withValues(alpha: 0.7)
-                            : const Color(0xFFF7DCDF).withValues(alpha: 0.65),
+                            ? LexiconColors.successBg
+                            : LexiconColors.errorBg,
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
                           color: result.isCorrect
-                              ? LexiconColors.emeraldSage.withValues(alpha: 0.4)
-                              : LexiconColors.errorCrimson.withValues(
-                                  alpha: 0.4,
+                              ? LexiconColors.emeraldSage.withValues(alpha: 0.45)
+                              : LexiconColors.vermilion.withValues(
+                                  alpha: 0.55,
                                 ),
                         ),
                       ),
@@ -745,7 +746,7 @@ class _GameLabScreenState extends State<GameLabScreen> {
             style: LexiconTheme.monoStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
-              color: LexiconColors.terracotta,
+              color: LexiconColors.cobalt,
               letterSpacing: 0.7,
             ),
           ),
@@ -870,7 +871,7 @@ class _StatPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: LexiconColors.canvasParchment,
+        color: LexiconColors.paperElevated,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: LexiconColors.hairlineRule),
       ),
@@ -931,28 +932,30 @@ class _QuizOptionButtonState extends State<_QuizOptionButton> {
   Widget build(BuildContext context) {
     final letter = String.fromCharCode(65 + widget.index);
 
-    Color bg = LexiconColors.canvasParchment;
+    Color bg = _hovered
+        ? LexiconColors.warmSand
+        : LexiconColors.paperElevated;
     Color border = _hovered
-        ? LexiconColors.terracotta
+        ? LexiconColors.cobalt
         : LexiconColors.hairlineRule;
     Color badgeColor = LexiconColors.warmSand;
     Color badgeText = LexiconColors.obsidianInk;
 
     if (widget.isSubmitted) {
       if (widget.isCorrectOption) {
-        bg = const Color(0xFFDCEBE3);
+        bg = LexiconColors.successBg;
         border = LexiconColors.emeraldSage;
         badgeColor = LexiconColors.emeraldSage;
         badgeText = LexiconColors.paperElevated;
       } else if (widget.isSelected) {
-        bg = const Color(0xFFF7DCDF);
-        border = LexiconColors.errorCrimson;
+        bg = LexiconColors.errorBg;
+        border = LexiconColors.vermilion;
         badgeColor = LexiconColors.errorCrimson;
         badgeText = LexiconColors.paperElevated;
       }
     } else if (widget.isSelected) {
-      bg = LexiconColors.terracotta.withValues(alpha: 0.12);
-      border = LexiconColors.terracotta;
+      bg = LexiconColors.audioActiveBg;
+      border = LexiconColors.cobalt;
     }
 
     return MouseRegion(
@@ -1041,7 +1044,7 @@ class _PowerWordCard extends StatelessWidget {
         crossAxisAlignment: WrapCrossAlignment.center,
         children: <Widget>[
           ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
+            constraints: const BoxConstraints(maxWidth: 960),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
@@ -1062,7 +1065,7 @@ class _PowerWordCard extends StatelessWidget {
                       style: LexiconTheme.sansStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
-                        color: LexiconColors.terracotta,
+                        color: LexiconColors.cobalt,
                       ),
                     ),
                     if (item.hindiTransliteration.trim().isNotEmpty)
@@ -1163,15 +1166,16 @@ class _CheatSheetCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
-                  color: LexiconColors.warmSand,
+                  color: LexiconColors.buttercream,
                   borderRadius: BorderRadius.circular(100),
+                  border: Border.all(color: LexiconColors.buttercreamBorder),
                 ),
                 child: Text(
                   entry.difficulty.toUpperCase(),
                   style: LexiconTheme.monoStyle(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w700,
-                    color: LexiconColors.terracotta,
+                    color: LexiconColors.obsidianInk,
                   ),
                 ),
               ),
