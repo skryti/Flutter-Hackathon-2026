@@ -2,7 +2,7 @@
 
 An editorial vocabulary-learning web app built end-to-end in **Dart** with **Flutter Web** and **Serverpod 4.2.0**—turning plain dictionary lookups into clear meanings, spoken pronunciation, concise Hindi nuance, personal collections, quizzes, and a daily activity heatmap.
 
-**Live App:** https://flutter-hackathon-2026.serverpod.space/ · **GitHub:** https://github.com/skryti/Flutter-Hackathon-2026
+**Live App:** https://flutter-hackathon-2026.serverpod.space/ · 
 
 > **For Hackathon Judges & Reviewers:** Click **Sign In → Explore Demo Mode** (the highlighted Tomato-Vermilion button inside the preview card) to jump straight into an isolated, pre-populated session with sample saved words, search history, discovery records, and quiz stats—no signup or email required.
 
