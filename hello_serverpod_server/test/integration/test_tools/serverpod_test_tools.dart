@@ -15,6 +15,8 @@ import 'dart:async' as _ida;
 import 'dart:io' as _idi;
 import 'package:hello_serverpod_server/src/generated/ideas/idea.dart'
     as _iuxbenx8;
+import 'package:hello_serverpod_server/src/generated/vocabulary/activity_calendar_day.dart'
+    as _ie1tuqw1;
 import 'package:hello_serverpod_server/src/generated/vocabulary/book.dart'
     as _is6z3q9k;
 import 'package:hello_serverpod_server/src/generated/vocabulary/book_word.dart'
@@ -1109,6 +1111,41 @@ class _CollectionEndpoint {
                   _localCallContext.arguments,
                 )
                 as _ida.Future<int>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<List<_ie1tuqw1.ActivityCalendarDay>> getActivityCalendar(
+    _ist.TestSessionBuilder sessionBuilder, {
+    int? year,
+    required int tzOffsetMinutes,
+  }) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'collection',
+            method: 'getActivityCalendar',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'collection',
+          methodName: 'getActivityCalendar',
+          parameters: _ist.testObjectToJson({
+            'year': year,
+            'tzOffsetMinutes': tzOffsetMinutes,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<List<_ie1tuqw1.ActivityCalendarDay>>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();

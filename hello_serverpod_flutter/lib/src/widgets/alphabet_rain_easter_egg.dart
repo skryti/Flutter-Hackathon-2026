@@ -166,8 +166,9 @@ abstract final class AlphabetRainEasterEgg {
     if (viewportSize.isEmpty) return;
 
     final existing = _activeSession;
+    final isMonochrome = context.palette.isMonochrome;
     if (existing != null && existing.isMounted) {
-      existing.addBurst(viewportSize);
+      existing.addBurst(viewportSize, isMonochrome: isMonochrome);
       return;
     }
 
@@ -181,7 +182,7 @@ abstract final class AlphabetRainEasterEgg {
       },
     );
     _activeSession = session;
-    session.start(viewportSize);
+    session.start(viewportSize, isMonochrome: isMonochrome);
   }
 }
 
@@ -208,9 +209,9 @@ class _AlphabetRainSession {
 
   bool get isMounted => _isMounted;
 
-  void start(Size viewportSize) {
+  void start(Size viewportSize, {required bool isMonochrome}) {
     _viewportSize = viewportSize;
-    _spawnBurst(viewportSize);
+    _spawnBurst(viewportSize, isMonochrome: isMonochrome);
     _isMounted = true;
 
     _entry = OverlayEntry(
@@ -236,9 +237,9 @@ class _AlphabetRainSession {
     _ticker = Ticker(_onTick)..start();
   }
 
-  void addBurst(Size viewportSize) {
+  void addBurst(Size viewportSize, {required bool isMonochrome}) {
     _viewportSize = viewportSize;
-    _spawnBurst(viewportSize);
+    _spawnBurst(viewportSize, isMonochrome: isMonochrome);
   }
 
   void _onTick(Duration elapsed) {
@@ -284,7 +285,7 @@ class _AlphabetRainSession {
     onComplete();
   }
 
-  void _spawnBurst(Size viewportSize) {
+  void _spawnBurst(Size viewportSize, {required bool isMonochrome}) {
     // Enforce the safe active letter cap by retiring the oldest particles first.
     final overflow = (_letters.length + _kBurstCount) - _kMaxActiveLetters;
     if (overflow > 0) {
@@ -385,7 +386,7 @@ class _AlphabetRainSession {
           ),
       ];
 
-      final rimPainter = palette.needsLightRim
+      final rimPainter = (palette.needsLightRim || isMonochrome)
           ? _buildStrokePainter(
               glyph: glyph,
               fontSize: fontSize,

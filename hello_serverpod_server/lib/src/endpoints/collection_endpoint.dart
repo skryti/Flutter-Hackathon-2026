@@ -439,4 +439,148 @@ class CollectionEndpoint extends Endpoint {
     );
     return deleted.length;
   }
+
+  /// Returns per-day aggregated activity for the GitHub-style Calendar heatmap,
+  /// scoped strictly to the authenticated caller.
+  ///
+  /// [totalCount] counts all real user events (saved words, searches, discovery
+  /// actions, and quiz attempts). [savedWords] strictly contains ONLY words
+  /// saved into Collection on each local date.
+  Future<List<ActivityCalendarDay>> getActivityCalendar(
+    Session session, {
+    int? year,
+    int tzOffsetMinutes = 0,
+  }) async {
+    final authUserId = _requireAuthUserId(session);
+    final safeOffset = Duration(minutes: tzOffsetMinutes.clamp(-840, 840));
+
+    final nowLocal = DateTime.now().toUtc().add(safeOffset);
+    final DateTime startLocal;
+    final DateTime endLocalExclusive;
+    if (year != null) {
+      startLocal = DateTime.utc(year, 1, 1);
+      endLocalExclusive = DateTime.utc(year + 1, 1, 1);
+    } else {
+      final todayLocal = DateTime.utc(
+        nowLocal.year,
+        nowLocal.month,
+        nowLocal.day,
+      );
+      startLocal = todayLocal.subtract(const Duration(days: 370));
+      endLocalExclusive = todayLocal.add(const Duration(days: 1));
+    }
+
+    final startUtc = startLocal.subtract(safeOffset);
+    final endUtc = endLocalExclusive.subtract(safeOffset);
+
+    String toDateKey(DateTime timestamp) {
+      final local = timestamp.toUtc().add(safeOffset);
+      final y = local.year.toString().padLeft(4, '0');
+      final m = local.month.toString().padLeft(2, '0');
+      final d = local.day.toString().padLeft(2, '0');
+      return '$y-$m-$d';
+    }
+
+    final savedRows = await SavedWord.db.find(
+      session,
+      where: (t) =>
+          t.authUserId.equals(authUserId) &
+          (t.savedAt >= startUtc) &
+          (t.savedAt < endUtc),
+      orderByList: (t) => [t.savedAt.desc(), t.id.desc()],
+    );
+    final searchRows = await SearchHistory.db.find(
+      session,
+      where: (t) =>
+          t.authUserId.equals(authUserId) &
+          (t.searchedAt >= startUtc) &
+          (t.searchedAt < endUtc),
+    );
+    final discoveryRows = await DiscoveryHistory.db.find(
+      session,
+      where: (t) =>
+          t.authUserId.equals(authUserId) &
+          (t.discoveredAt >= startUtc) &
+          (t.discoveredAt < endUtc),
+    );
+    final quizRows = await QuizAttempt.db.find(
+      session,
+      where: (t) =>
+          t.authUserId.equals(authUserId) &
+          (t.attemptedAt >= startUtc) &
+          (t.attemptedAt < endUtc),
+    );
+
+    final entryIds = savedRows.map((row) => row.wordEntryId).toSet();
+    final entryById = <int, WordEntry>{};
+    if (entryIds.isNotEmpty) {
+      final entries = await WordEntry.db.find(
+        session,
+        where: (t) => t.id.inSet(entryIds),
+      );
+      for (final entry in entries) {
+        if (entry.id != null) entryById[entry.id!] = entry;
+      }
+    }
+
+    final savedByDay = <String, List<CalendarSavedWord>>{};
+    final searchedByDay = <String, int>{};
+    final discoveryByDay = <String, int>{};
+    final gameByDay = <String, int>{};
+    final allDays = <String>{};
+
+    for (final row in savedRows) {
+      final key = toDateKey(row.savedAt);
+      allDays.add(key);
+      final entry = entryById[row.wordEntryId];
+      final list = savedByDay.putIfAbsent(key, () => <CalendarSavedWord>[]);
+      if (entry != null) {
+        list.add(
+          CalendarSavedWord(
+            wordEntryId: row.wordEntryId,
+            word: entry.word,
+            displayWord: entry.displayWord,
+            primaryPos: entry.primaryPos,
+            hindiMeaning: entry.hindiMeaning,
+          ),
+        );
+      }
+    }
+
+    for (final row in searchRows) {
+      final key = toDateKey(row.searchedAt);
+      allDays.add(key);
+      searchedByDay[key] = (searchedByDay[key] ?? 0) + 1;
+    }
+
+    for (final row in discoveryRows) {
+      final key = toDateKey(row.discoveredAt);
+      allDays.add(key);
+      discoveryByDay[key] = (discoveryByDay[key] ?? 0) + 1;
+    }
+
+    for (final row in quizRows) {
+      final key = toDateKey(row.attemptedAt);
+      allDays.add(key);
+      gameByDay[key] = (gameByDay[key] ?? 0) + 1;
+    }
+
+    final sortedKeys = allDays.toList()..sort();
+    return sortedKeys.map((key) {
+      final savedWords = savedByDay[key] ?? const <CalendarSavedWord>[];
+      final searchedCount = searchedByDay[key] ?? 0;
+      final discoveryCount = discoveryByDay[key] ?? 0;
+      final gameCount = gameByDay[key] ?? 0;
+      final savedCount = savedWords.length;
+      return ActivityCalendarDay(
+        dateKey: key,
+        savedCount: savedCount,
+        searchedCount: searchedCount,
+        discoveryCount: discoveryCount,
+        gameCount: gameCount,
+        totalCount: savedCount + searchedCount + discoveryCount + gameCount,
+        savedWords: savedWords,
+      );
+    }).toList(growable: false);
+  }
 }

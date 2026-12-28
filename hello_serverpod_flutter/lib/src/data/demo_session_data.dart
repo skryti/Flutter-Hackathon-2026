@@ -25,6 +25,7 @@ class DemoSessionState {
   final List<SearchHistoryItem> searchHistory = <SearchHistoryItem>[];
   final List<DiscoveryHistoryItem> discoveryHistory = <DiscoveryHistoryItem>[];
   final List<Book> books = <Book>[];
+  final List<DateTime> _quizActivityDates = <DateTime>[];
 
   // Sample Game Lab progress snapshot so the dashboard feels alive immediately.
   int totalAttempts = 6;
@@ -43,6 +44,7 @@ class DemoSessionState {
   );
 
   void recordQuizAttempt({required bool isCorrect}) {
+    _quizActivityDates.add(DateTime.now().toUtc());
     totalAttempts += 1;
     if (isCorrect) {
       correctAttempts += 1;
@@ -53,6 +55,91 @@ class DemoSessionState {
     } else {
       currentStreak = 0;
     }
+  }
+
+  /// Builds real-time GitHub-style activity calendar data for Demo Mode.
+  ///
+  /// [savedWords] strictly contains ONLY words saved in Collection on that
+  /// local calendar day; never includes searches, views, or skips.
+  List<ActivityCalendarDay> buildActivityCalendar({
+    int? year,
+    int tzOffsetMinutes = 0,
+  }) {
+    final safeOffset = Duration(minutes: tzOffsetMinutes.clamp(-840, 840));
+    String toKey(DateTime dt) {
+      final local = dt.toUtc().add(safeOffset);
+      final y = local.year.toString().padLeft(4, '0');
+      final m = local.month.toString().padLeft(2, '0');
+      final d = local.day.toString().padLeft(2, '0');
+      return '$y-$m-$d';
+    }
+
+    bool matchesYear(DateTime dt) {
+      if (year == null) return true;
+      return dt.toUtc().add(safeOffset).year == year;
+    }
+
+    final savedByDay = <String, List<CalendarSavedWord>>{};
+    final searchedByDay = <String, int>{};
+    final discoveryByDay = <String, int>{};
+    final gameByDay = <String, int>{};
+    final keys = <String>{};
+
+    for (final item in savedWords) {
+      final dt = item.savedWord.savedAt;
+      if (!matchesYear(dt)) continue;
+      final key = toKey(dt);
+      keys.add(key);
+      final entry = item.details.entry;
+      savedByDay.putIfAbsent(key, () => <CalendarSavedWord>[]).add(
+        CalendarSavedWord(
+          wordEntryId: entry.id ?? item.savedWord.wordEntryId,
+          word: entry.word,
+          displayWord: entry.displayWord,
+          primaryPos: entry.primaryPos,
+          hindiMeaning: entry.hindiMeaning,
+        ),
+      );
+    }
+
+    for (final row in searchHistory) {
+      if (!matchesYear(row.searchedAt)) continue;
+      final key = toKey(row.searchedAt);
+      keys.add(key);
+      searchedByDay[key] = (searchedByDay[key] ?? 0) + 1;
+    }
+
+    for (final row in discoveryHistory) {
+      if (!matchesYear(row.discoveredAt)) continue;
+      final key = toKey(row.discoveredAt);
+      keys.add(key);
+      discoveryByDay[key] = (discoveryByDay[key] ?? 0) + 1;
+    }
+
+    for (final dt in _quizActivityDates) {
+      if (!matchesYear(dt)) continue;
+      final key = toKey(dt);
+      keys.add(key);
+      gameByDay[key] = (gameByDay[key] ?? 0) + 1;
+    }
+
+    final sorted = keys.toList()..sort();
+    return sorted.map((key) {
+      final savedList = savedByDay[key] ?? const <CalendarSavedWord>[];
+      final searchedCount = searchedByDay[key] ?? 0;
+      final discoveryCount = discoveryByDay[key] ?? 0;
+      final gameCount = gameByDay[key] ?? 0;
+      return ActivityCalendarDay(
+        dateKey: key,
+        savedCount: savedList.length,
+        searchedCount: searchedCount,
+        discoveryCount: discoveryCount,
+        gameCount: gameCount,
+        totalCount:
+            savedList.length + searchedCount + discoveryCount + gameCount,
+        savedWords: savedList,
+      );
+    }).toList(growable: false);
   }
 
   SavedWordView? findSavedByEntryId(int wordEntryId) {
@@ -414,20 +501,44 @@ class DemoSessionState {
       savedAt: now.subtract(const Duration(days: 6)),
     );
 
-    // Seed 5 Saved Words with 2 personal notes.
-    saveDetails(
+    // Seed 5 Saved Words with 2 personal notes (spread over recent dates).
+    _seedSavedWithDate(
       serendipity,
       source: 'explore',
       note: 'Heard this in a bookshop story — great word for unexpected wins.',
+      savedAt: now.subtract(const Duration(hours: 2)),
     );
-    saveDetails(
+    _seedSavedWithDate(
       ephemeral,
       source: 'discover',
       note: 'Pair with "fleeting" when describing monsoon rainbows or trends.',
+      savedAt: now.subtract(const Duration(days: 1)),
     );
-    saveDetails(eloquent, source: 'game_lab');
-    saveDetails(lucid, source: 'explore');
-    saveDetails(resilient, source: 'discover');
+    _seedSavedWithDate(
+      eloquent,
+      source: 'game_lab',
+      savedAt: now.subtract(const Duration(days: 3)),
+    );
+    _seedSavedWithDate(
+      lucid,
+      source: 'explore',
+      savedAt: now.subtract(const Duration(days: 6)),
+    );
+    _seedSavedWithDate(
+      resilient,
+      source: 'discover',
+      savedAt: now.subtract(const Duration(days: 11)),
+    );
+
+    // Seed sample game-play activity spread across the past ~10 weeks
+    // (including active-but-zero-saved dates so judges can test that popup).
+    const quizDayOffsets = <int>[
+      1, 2, 2, 5, 5, 5, 8, 9, 14, 15, 19, 22, 22, 27, 31, 35, 39, 44, 48, 52,
+      58, 63, 68, 72,
+    ];
+    for (final offset in quizDayOffsets) {
+      _quizActivityDates.add(now.subtract(Duration(days: offset)));
+    }
 
     // Seed 4 Search History entries (note: separate from Saved Words!).
     searchHistory.addAll(<SearchHistoryItem>[
@@ -496,6 +607,22 @@ class DemoSessionState {
         createdAt: now.subtract(const Duration(days: 3)),
       ),
     );
+  }
+
+  void _seedSavedWithDate(
+    WordDetails details, {
+    required String source,
+    String? note,
+    required DateTime savedAt,
+  }) {
+    final view = saveDetails(details, source: source, note: note);
+    final idx = savedWords.indexWhere((i) => i.savedWord.id == view.savedWord.id);
+    if (idx >= 0) {
+      savedWords[idx] = SavedWordView(
+        savedWord: view.savedWord.copyWith(savedAt: savedAt, updatedAt: savedAt),
+        details: view.details.copyWith(savedAt: savedAt),
+      );
+    }
   }
 
   WordDetails _buildDemoDetails({

@@ -52,6 +52,240 @@ abstract final class LexiconColors {
   static const Color skeletonHighlight = Color(0xFFFAF8F3);
 }
 
+/// Dynamic theme palette resolved via `context.palette`, supporting both the
+/// default **Color** editorial theme and the sharp **B&W** monochrome dark theme.
+@immutable
+class LexiconPalette extends ThemeExtension<LexiconPalette> {
+  const LexiconPalette({
+    required this.isMonochrome,
+    required this.canvas,
+    required this.surface,
+    required this.chipSurface,
+    required this.diagramBg,
+    required this.diagramRing,
+    required this.border,
+    required this.divider,
+    required this.sidebarBg,
+    required this.sidebarDivider,
+    required this.sidebarTitle,
+    required this.sidebarSubtitle,
+    required this.sidebarInactive,
+    required this.sidebarHover,
+    required this.sidebarActiveBg,
+    required this.sidebarActiveFg,
+    required this.accent,
+    required this.accentHover,
+    required this.onAccent,
+    required this.highlightBg,
+    required this.highlightBorder,
+    required this.highlightFg,
+    required this.highlightBodyFg,
+    required this.sparkle,
+    required this.headingInk,
+    required this.bodyInk,
+    required this.mutedInk,
+    required this.placeholderInk,
+    required this.successFg,
+    required this.successBg,
+    required this.errorFg,
+    required this.errorBg,
+    required this.audioActiveBg,
+    required this.skeletonBase,
+    required this.skeletonHighlight,
+    required this.heatmapColors,
+  });
+
+  final bool isMonochrome;
+  final Color canvas;
+  final Color surface;
+  final Color chipSurface;
+  final Color diagramBg;
+  final Color diagramRing;
+  final Color border;
+  final Color divider;
+  final Color sidebarBg;
+  final Color sidebarDivider;
+  final Color sidebarTitle;
+  final Color sidebarSubtitle;
+  final Color sidebarInactive;
+  final Color sidebarHover;
+  final Color sidebarActiveBg;
+  final Color sidebarActiveFg;
+  final Color accent;
+  final Color accentHover;
+  final Color onAccent;
+  final Color highlightBg;
+  final Color highlightBorder;
+  final Color highlightFg;
+  final Color highlightBodyFg;
+  final Color sparkle;
+  final Color headingInk;
+  final Color bodyInk;
+  final Color mutedInk;
+  final Color placeholderInk;
+  final Color successFg;
+  final Color successBg;
+  final Color errorFg;
+  final Color errorBg;
+  final Color audioActiveBg;
+  final Color skeletonBase;
+  final Color skeletonHighlight;
+  final List<Color> heatmapColors;
+
+  /// Default **Color** palette (100% identical to existing Cobalt/Alabaster/Buttercream/Vermilion).
+  static const LexiconPalette color = LexiconPalette(
+    isMonochrome: false,
+    canvas: LexiconColors.canvasParchment,
+    surface: LexiconColors.paperElevated,
+    chipSurface: LexiconColors.warmSand,
+    diagramBg: LexiconColors.diagramIvory,
+    diagramRing: LexiconColors.diagramRing,
+    border: LexiconColors.hairlineRule,
+    divider: LexiconColors.softDivider,
+    sidebarBg: LexiconColors.cobalt,
+    sidebarDivider: LexiconColors.cobaltDark,
+    sidebarTitle: LexiconColors.canvasParchment,
+    sidebarSubtitle: LexiconColors.sidebarSubtitle,
+    sidebarInactive: LexiconColors.sidebarInactive,
+    sidebarHover: LexiconColors.sidebarHoverFill,
+    sidebarActiveBg: LexiconColors.buttercreamActive,
+    sidebarActiveFg: LexiconColors.cobalt,
+    accent: LexiconColors.cobalt,
+    accentHover: LexiconColors.cobaltDark,
+    onAccent: LexiconColors.paperElevated,
+    highlightBg: LexiconColors.buttercream,
+    highlightBorder: LexiconColors.buttercreamBorder,
+    highlightFg: LexiconColors.obsidianInk,
+    highlightBodyFg: LexiconColors.wotdBodyInk,
+    sparkle: LexiconColors.vermilion,
+    headingInk: LexiconColors.obsidianInk,
+    bodyInk: LexiconColors.bodyInk,
+    mutedInk: LexiconColors.slateInk,
+    placeholderInk: LexiconColors.placeholderInk,
+    successFg: LexiconColors.emeraldSage,
+    successBg: LexiconColors.successBg,
+    errorFg: LexiconColors.errorCrimson,
+    errorBg: LexiconColors.errorBg,
+    audioActiveBg: LexiconColors.audioActiveBg,
+    skeletonBase: LexiconColors.skeletonBase,
+    skeletonHighlight: LexiconColors.skeletonHighlight,
+    heatmapColors: <Color>[
+      Color(0xFFEAE4D8),
+      Color(0xFFC7E8C3),
+      Color(0xFF7BC96F),
+      Color(0xFF30A14E),
+      Color(0xFF216E39),
+    ],
+  );
+
+  /// Sharp **Black & White** dark monochrome editorial palette.
+  /// Heatmap squares intentionally remain green so activity pops clearly.
+  static const LexiconPalette monochrome = LexiconPalette(
+    isMonochrome: true,
+    canvas: Color(0xFF0D0D0F),
+    surface: Color(0xFF16161A),
+    chipSurface: Color(0xFF222228),
+    diagramBg: Color(0xFF121216),
+    diagramRing: Color(0xFF2E2E36),
+    border: Color(0xFF2A2A30),
+    divider: Color(0xFF232329),
+    sidebarBg: Color(0xFF050506),
+    sidebarDivider: Color(0xFF1F1F24),
+    sidebarTitle: Color(0xFFF5F5F7),
+    sidebarSubtitle: Color(0xFFA1A1AA),
+    sidebarInactive: Color(0xFFB8B8C2),
+    sidebarHover: Color(0x14FFFFFF),
+    sidebarActiveBg: Color(0xFFFFFFFF),
+    sidebarActiveFg: Color(0xFF050506),
+    accent: Color(0xFFFFFFFF),
+    accentHover: Color(0xFFE4E4E7),
+    onAccent: Color(0xFF0D0D0F),
+    highlightBg: Color(0xFF1D1D22),
+    highlightBorder: Color(0xFF3A3A44),
+    highlightFg: Color(0xFFF5F5F7),
+    highlightBodyFg: Color(0xFFD4D4D8),
+    sparkle: Color(0xFFFFFFFF),
+    headingInk: Color(0xFFF5F5F7),
+    bodyInk: Color(0xFFD4D4D8),
+    mutedInk: Color(0xFFA1A1AA),
+    placeholderInk: Color(0xFF71717A),
+    successFg: Color(0xFF6EE7B7),
+    successBg: Color(0xFF1E2420),
+    errorFg: Color(0xFFFCA5A5),
+    errorBg: Color(0xFF2A1818),
+    audioActiveBg: Color(0xFF26262E),
+    skeletonBase: Color(0xFF202026),
+    skeletonHighlight: Color(0xFF2D2D35),
+    heatmapColors: <Color>[
+      Color(0xFF1F1F23),
+      Color(0xFF0E4429),
+      Color(0xFF006D32),
+      Color(0xFF26A641),
+      Color(0xFF39D353),
+    ],
+  );
+
+  @override
+  LexiconPalette copyWith({bool? isMonochrome}) {
+    return isMonochrome == true ? monochrome : color;
+  }
+
+  @override
+  LexiconPalette lerp(ThemeExtension<LexiconPalette>? other, double t) {
+    if (other is! LexiconPalette) return this;
+    return LexiconPalette(
+      isMonochrome: t < 0.5 ? isMonochrome : other.isMonochrome,
+      canvas: Color.lerp(canvas, other.canvas, t)!,
+      surface: Color.lerp(surface, other.surface, t)!,
+      chipSurface: Color.lerp(chipSurface, other.chipSurface, t)!,
+      diagramBg: Color.lerp(diagramBg, other.diagramBg, t)!,
+      diagramRing: Color.lerp(diagramRing, other.diagramRing, t)!,
+      border: Color.lerp(border, other.border, t)!,
+      divider: Color.lerp(divider, other.divider, t)!,
+      sidebarBg: Color.lerp(sidebarBg, other.sidebarBg, t)!,
+      sidebarDivider: Color.lerp(sidebarDivider, other.sidebarDivider, t)!,
+      sidebarTitle: Color.lerp(sidebarTitle, other.sidebarTitle, t)!,
+      sidebarSubtitle: Color.lerp(sidebarSubtitle, other.sidebarSubtitle, t)!,
+      sidebarInactive: Color.lerp(sidebarInactive, other.sidebarInactive, t)!,
+      sidebarHover: Color.lerp(sidebarHover, other.sidebarHover, t)!,
+      sidebarActiveBg: Color.lerp(sidebarActiveBg, other.sidebarActiveBg, t)!,
+      sidebarActiveFg: Color.lerp(sidebarActiveFg, other.sidebarActiveFg, t)!,
+      accent: Color.lerp(accent, other.accent, t)!,
+      accentHover: Color.lerp(accentHover, other.accentHover, t)!,
+      onAccent: Color.lerp(onAccent, other.onAccent, t)!,
+      highlightBg: Color.lerp(highlightBg, other.highlightBg, t)!,
+      highlightBorder: Color.lerp(highlightBorder, other.highlightBorder, t)!,
+      highlightFg: Color.lerp(highlightFg, other.highlightFg, t)!,
+      highlightBodyFg: Color.lerp(highlightBodyFg, other.highlightBodyFg, t)!,
+      sparkle: Color.lerp(sparkle, other.sparkle, t)!,
+      headingInk: Color.lerp(headingInk, other.headingInk, t)!,
+      bodyInk: Color.lerp(bodyInk, other.bodyInk, t)!,
+      mutedInk: Color.lerp(mutedInk, other.mutedInk, t)!,
+      placeholderInk: Color.lerp(placeholderInk, other.placeholderInk, t)!,
+      successFg: Color.lerp(successFg, other.successFg, t)!,
+      successBg: Color.lerp(successBg, other.successBg, t)!,
+      errorFg: Color.lerp(errorFg, other.errorFg, t)!,
+      errorBg: Color.lerp(errorBg, other.errorBg, t)!,
+      audioActiveBg: Color.lerp(audioActiveBg, other.audioActiveBg, t)!,
+      skeletonBase: Color.lerp(skeletonBase, other.skeletonBase, t)!,
+      skeletonHighlight: Color.lerp(
+        skeletonHighlight,
+        other.skeletonHighlight,
+        t,
+      )!,
+      heatmapColors: <Color>[
+        for (var i = 0; i < heatmapColors.length; i++)
+          Color.lerp(heatmapColors[i], other.heatmapColors[i], t)!,
+      ],
+    );
+  }
+}
+
+extension LexiconPaletteContext on BuildContext {
+  LexiconPalette get palette =>
+      Theme.of(this).extension<LexiconPalette>() ?? LexiconPalette.color;
+}
+
 /// Central theme and typography factory for the "Lexicon Atelier" visual system.
 abstract final class LexiconTheme {
   static bool _useTestFallbackFonts = false;
@@ -284,6 +518,7 @@ abstract final class LexiconTheme {
       useMaterial3: true,
       brightness: Brightness.light,
       colorScheme: colorScheme,
+      extensions: const <ThemeExtension<dynamic>>[LexiconPalette.color],
       scaffoldBackgroundColor: LexiconColors.canvasParchment,
       textTheme: textTheme,
       dividerTheme: const DividerThemeData(
@@ -521,6 +756,329 @@ abstract final class LexiconTheme {
           color: LexiconColors.canvasParchment,
         ),
         actionTextColor: LexiconColors.buttercreamActive,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+      ),
+    );
+  }
+
+  /// Builds the sharp **Black & White** monochrome dark editorial [ThemeData].
+  static ThemeData darkMonochrome() {
+    const p = LexiconPalette.monochrome;
+    const colorScheme = ColorScheme(
+      brightness: Brightness.dark,
+      primary: Color(0xFFFFFFFF),
+      onPrimary: Color(0xFF0D0D0F),
+      primaryContainer: Color(0xFF26262E),
+      onPrimaryContainer: Color(0xFFF5F5F7),
+      secondary: Color(0xFFE4E4E7),
+      onSecondary: Color(0xFF0D0D0F),
+      secondaryContainer: Color(0xFF1E2420),
+      onSecondaryContainer: Color(0xFF6EE7B7),
+      tertiary: Color(0xFFD4D4D8),
+      onTertiary: Color(0xFF0D0D0F),
+      tertiaryContainer: Color(0xFF1D1D22),
+      onTertiaryContainer: Color(0xFFF5F5F7),
+      error: Color(0xFFFCA5A5),
+      onError: Color(0xFF0D0D0F),
+      errorContainer: Color(0xFF2A1818),
+      onErrorContainer: Color(0xFFFCA5A5),
+      surface: Color(0xFF16161A),
+      onSurface: Color(0xFFF5F5F7),
+      onSurfaceVariant: Color(0xFFD4D4D8),
+      surfaceContainerLowest: Color(0xFF0D0D0F),
+      surfaceContainerLow: Color(0xFF121216),
+      surfaceContainer: Color(0xFF1D1D22),
+      surfaceContainerHigh: Color(0xFF232329),
+      surfaceContainerHighest: Color(0xFF2A2A30),
+      outline: Color(0xFF2A2A30),
+      outlineVariant: Color(0xFF232329),
+      shadow: Color(0x66000000),
+      scrim: Color(0x99000000),
+      inverseSurface: Color(0xFFF5F5F7),
+      onInverseSurface: Color(0xFF0D0D0F),
+      inversePrimary: Color(0xFF18181B),
+    );
+
+    final fallbackTextTheme = ThemeData(
+      useMaterial3: true,
+      brightness: Brightness.dark,
+      colorScheme: colorScheme,
+    ).textTheme;
+
+    final baseSans = _useTestFallbackFonts
+        ? fallbackTextTheme
+        : GoogleFonts.plusJakartaSansTextTheme(fallbackTextTheme);
+
+    final baseSerif = _useTestFallbackFonts
+        ? fallbackTextTheme
+        : GoogleFonts.frauncesTextTheme(baseSans);
+
+    final textTheme = baseSans.copyWith(
+      displayLarge: baseSerif.displayLarge?.copyWith(
+        color: p.headingInk,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.9,
+        height: 1.08,
+      ),
+      displayMedium: baseSerif.displayMedium?.copyWith(
+        color: p.headingInk,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.6,
+        height: 1.12,
+      ),
+      displaySmall: baseSerif.displaySmall?.copyWith(
+        color: p.headingInk,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.4,
+        height: 1.15,
+      ),
+      headlineLarge: baseSerif.headlineLarge?.copyWith(
+        color: p.headingInk,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.35,
+        height: 1.18,
+      ),
+      headlineMedium: baseSerif.headlineMedium?.copyWith(
+        color: p.headingInk,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.25,
+        height: 1.22,
+      ),
+      headlineSmall: baseSerif.headlineSmall?.copyWith(
+        color: p.headingInk,
+        fontWeight: FontWeight.w600,
+        height: 1.25,
+      ),
+      titleLarge: baseSans.titleLarge?.copyWith(
+        color: p.headingInk,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.15,
+      ),
+      titleMedium: baseSans.titleMedium?.copyWith(
+        color: p.headingInk,
+        fontWeight: FontWeight.w600,
+      ),
+      titleSmall: baseSans.titleSmall?.copyWith(
+        color: p.headingInk,
+        fontWeight: FontWeight.w600,
+      ),
+      bodyLarge: baseSans.bodyLarge?.copyWith(color: p.bodyInk, height: 1.55),
+      bodyMedium: baseSans.bodyMedium?.copyWith(color: p.bodyInk, height: 1.5),
+      bodySmall: baseSans.bodySmall?.copyWith(color: p.mutedInk, height: 1.45),
+      labelLarge: baseSans.labelLarge?.copyWith(
+        color: p.headingInk,
+        fontWeight: FontWeight.w600,
+      ),
+      labelMedium: baseSans.labelMedium?.copyWith(
+        color: p.mutedInk,
+        fontWeight: FontWeight.w600,
+      ),
+      labelSmall: baseSans.labelSmall?.copyWith(
+        color: p.mutedInk,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0.4,
+      ),
+    );
+
+    final borderRadius14 = BorderRadius.circular(14);
+    final borderRadius16 = BorderRadius.circular(16);
+
+    return ThemeData(
+      useMaterial3: true,
+      brightness: Brightness.dark,
+      colorScheme: colorScheme,
+      extensions: const <ThemeExtension<dynamic>>[LexiconPalette.monochrome],
+      scaffoldBackgroundColor: p.canvas,
+      textTheme: textTheme,
+      dividerTheme: DividerThemeData(color: p.divider, thickness: 1, space: 1),
+      appBarTheme: AppBarTheme(
+        backgroundColor: p.sidebarBg,
+        foregroundColor: p.sidebarTitle,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
+        titleTextStyle: textTheme.titleLarge?.copyWith(color: p.sidebarTitle),
+        shape: Border(bottom: BorderSide(color: p.sidebarDivider)),
+      ),
+      cardTheme: CardThemeData(
+        color: p.surface,
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: borderRadius16,
+          side: BorderSide(color: p.border),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: p.surface,
+        hintStyle: textTheme.bodyMedium?.copyWith(color: p.placeholderInk),
+        labelStyle: textTheme.bodyMedium?.copyWith(
+          color: p.mutedInk,
+          fontWeight: FontWeight.w500,
+        ),
+        floatingLabelStyle: textTheme.bodySmall?.copyWith(
+          color: p.headingInk,
+          fontWeight: FontWeight.w600,
+        ),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 14,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: borderRadius14,
+          borderSide: BorderSide(color: p.border),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: borderRadius14,
+          borderSide: BorderSide(color: p.border),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: borderRadius14,
+          borderSide: BorderSide(color: p.accent, width: 1.5),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: borderRadius14,
+          borderSide: BorderSide(color: p.errorFg),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: borderRadius14,
+          borderSide: BorderSide(color: p.errorFg, width: 1.5),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: p.chipSurface,
+        selectedColor: p.accent,
+        disabledColor: p.chipSurface.withValues(alpha: 0.5),
+        side: BorderSide(color: p.border),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(100),
+        ),
+        labelStyle: textTheme.labelMedium?.copyWith(color: p.headingInk),
+        secondaryLabelStyle: textTheme.labelMedium?.copyWith(
+          color: p.onAccent,
+          fontWeight: FontWeight.w700,
+        ),
+        checkmarkColor: p.onAccent,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: ButtonStyle(
+          backgroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.disabled)) return p.border;
+            if (states.contains(WidgetState.pressed)) return p.bodyInk;
+            if (states.contains(WidgetState.hovered)) return p.accentHover;
+            return p.accent;
+          }),
+          foregroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.disabled)) return p.mutedInk;
+            return p.onAccent;
+          }),
+          elevation: const WidgetStatePropertyAll(0),
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          ),
+          textStyle: WidgetStatePropertyAll(textTheme.labelLarge),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: ButtonStyle(
+          foregroundColor: WidgetStatePropertyAll(p.headingInk),
+          backgroundColor: WidgetStatePropertyAll(p.surface),
+          side: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.hovered)) {
+              return BorderSide(color: p.accent);
+            }
+            return BorderSide(color: p.border);
+          }),
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+          ),
+          textStyle: WidgetStatePropertyAll(textTheme.labelLarge),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: p.headingInk,
+          textStyle: textTheme.labelLarge,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          backgroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.selected)) return p.accent;
+            return p.chipSurface;
+          }),
+          foregroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.selected)) return p.onAccent;
+            return p.bodyInk;
+          }),
+          side: WidgetStatePropertyAll(BorderSide(color: p.border)),
+          textStyle: WidgetStatePropertyAll(textTheme.labelMedium),
+        ),
+      ),
+      navigationRailTheme: NavigationRailThemeData(
+        backgroundColor: p.sidebarBg,
+        indicatorColor: p.sidebarActiveBg,
+        selectedIconTheme: IconThemeData(color: p.sidebarActiveFg, size: 22),
+        unselectedIconTheme: IconThemeData(color: p.sidebarInactive, size: 22),
+        selectedLabelTextStyle: textTheme.labelMedium?.copyWith(
+          color: p.sidebarActiveBg,
+          fontWeight: FontWeight.w700,
+        ),
+        unselectedLabelTextStyle: textTheme.labelMedium?.copyWith(
+          color: p.sidebarInactive,
+        ),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: p.sidebarBg,
+        surfaceTintColor: Colors.transparent,
+        indicatorColor: p.sidebarActiveBg,
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          final isSelected = states.contains(WidgetState.selected);
+          return IconThemeData(
+            color: isSelected ? p.sidebarActiveFg : p.sidebarInactive,
+            size: 22,
+          );
+        }),
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          final isSelected = states.contains(WidgetState.selected);
+          return textTheme.labelSmall?.copyWith(
+            color: isSelected ? p.sidebarActiveBg : p.sidebarInactive,
+            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+            letterSpacing: 0.1,
+          );
+        }),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: p.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: p.border),
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: const Color(0xFFF5F5F7),
+        contentTextStyle: textTheme.bodyMedium?.copyWith(
+          color: const Color(0xFF0D0D0F),
+          fontWeight: FontWeight.w500,
+        ),
+        actionTextColor: const Color(0xFF0D0D0F),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),

@@ -409,7 +409,10 @@ class _CollectionScreenState extends State<CollectionScreen> {
           FilledButton(
             key: const ValueKey<String>('confirm_clear_history_button'),
             style: FilledButton.styleFrom(
-              backgroundColor: LexiconColors.errorCrimson,
+              backgroundColor: context.palette.errorFg,
+              foregroundColor: context.palette.isMonochrome
+                  ? const Color(0xFF0D0D0F)
+                  : Colors.white,
             ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: const Text('Clear History'),
@@ -455,20 +458,25 @@ class _CollectionScreenState extends State<CollectionScreen> {
   void _showSnack(String message, {bool isError = false}) {
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (messenger == null) return;
+    final palette = context.palette;
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
       SnackBar(
         backgroundColor: isError
-            ? LexiconColors.errorBg
-            : LexiconColors.obsidianInk,
+            ? palette.errorBg
+            : (palette.isMonochrome
+                  ? const Color(0xFFF5F5F7)
+                  : LexiconColors.obsidianInk),
         content: Text(
           message,
           style: LexiconTheme.sansStyle(
             fontSize: 13.5,
             fontWeight: FontWeight.w500,
             color: isError
-                ? LexiconColors.errorCrimson
-                : LexiconColors.canvasParchment,
+                ? palette.errorFg
+                : (palette.isMonochrome
+                      ? const Color(0xFF0D0D0F)
+                      : LexiconColors.canvasParchment),
           ),
         ),
       ),
@@ -489,6 +497,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
   }
 
   Widget _buildGuestInvitation(BuildContext context) {
+    final palette = context.palette;
     return LayoutBuilder(
       builder: (context, constraints) {
         final isWide = constraints.maxWidth >= kHeroDesktopBreakpoint;
@@ -517,11 +526,9 @@ class _CollectionScreenState extends State<CollectionScreen> {
                           child: Container(
                             padding: const EdgeInsets.all(24),
                             decoration: BoxDecoration(
-                              color: LexiconColors.paperElevated,
+                              color: palette.surface,
                               borderRadius: BorderRadius.circular(20),
-                              border: Border.all(
-                                color: LexiconColors.hairlineRule,
-                              ),
+                              border: Border.all(color: palette.border),
                             ),
                             child: AuthPanel(
                               repository: widget.repository,
@@ -540,11 +547,9 @@ class _CollectionScreenState extends State<CollectionScreen> {
                         Container(
                           padding: const EdgeInsets.all(20),
                           decoration: BoxDecoration(
-                            color: LexiconColors.paperElevated,
+                            color: palette.surface,
                             borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                              color: LexiconColors.hairlineRule,
-                            ),
+                            border: Border.all(color: palette.border),
                           ),
                           child: AuthPanel(
                             repository: widget.repository,
@@ -631,12 +636,13 @@ class _CollectionScreenState extends State<CollectionScreen> {
       },
     );
 
+    final palette = context.palette;
     return Container(
       padding: EdgeInsets.all(isWide ? 24 : 18),
       decoration: BoxDecoration(
-        color: LexiconColors.paperElevated,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: LexiconColors.hairlineRule),
+        border: Border.all(color: palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -646,7 +652,9 @@ class _CollectionScreenState extends State<CollectionScreen> {
             style: LexiconTheme.monoStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
-              color: LexiconColors.cobalt,
+              color: palette.isMonochrome
+                  ? palette.mutedInk
+                  : LexiconColors.cobalt,
               letterSpacing: 0.7,
             ),
           ),
@@ -662,6 +670,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                 style: LexiconTheme.serifStyle(
                   fontSize: isWide ? 32 : 26,
                   fontWeight: FontWeight.w600,
+                  color: palette.headingInk,
                 ),
               ),
               SingleChildScrollView(
@@ -676,6 +685,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
   }
 
   Widget _buildSavedWordsTab(bool isWide) {
+    final palette = context.palette;
     final hasActiveFilters =
         _searchController.text.trim().isNotEmpty ||
         _selectedPos != 'all' ||
@@ -687,9 +697,9 @@ class _CollectionScreenState extends State<CollectionScreen> {
         Container(
           padding: EdgeInsets.all(isWide ? 20 : 16),
           decoration: BoxDecoration(
-            color: LexiconColors.paperElevated,
+            color: palette.surface,
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: LexiconColors.hairlineRule),
+            border: Border.all(color: palette.border),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -729,13 +739,14 @@ class _CollectionScreenState extends State<CollectionScreen> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       decoration: BoxDecoration(
-                        color: LexiconColors.paperElevated,
+                        color: palette.surface,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: LexiconColors.hairlineRule),
+                        border: Border.all(color: palette.border),
                       ),
                       child: DropdownButton<String>(
                         key: const ValueKey<String>('collection_sort_dropdown'),
                         value: _sortBy,
+                        dropdownColor: palette.surface,
                         onChanged: (next) {
                           if (next == null || next == _sortBy) return;
                           setState(() => _sortBy = next);
@@ -775,7 +786,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                     style: LexiconTheme.monoStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: LexiconColors.slateInk,
+                      color: palette.mutedInk,
                     ),
                   ),
                   for (final pos in _posFilters)
@@ -800,7 +811,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                     style: LexiconTheme.monoStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: LexiconColors.slateInk,
+                      color: palette.mutedInk,
                     ),
                   ),
                   for (final source in _sourceFilters)
@@ -822,7 +833,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                     '$_totalSavedCount saved ${_totalSavedCount == 1 ? 'word' : 'words'}',
                     style: LexiconTheme.monoStyle(
                       fontSize: 12,
-                      color: LexiconColors.slateInk,
+                      color: palette.mutedInk,
                     ),
                   ),
                   if (hasActiveFilters)
@@ -909,12 +920,13 @@ class _CollectionScreenState extends State<CollectionScreen> {
   }
 
   Widget _buildSearchHistoryTab(bool isWide) {
+    final palette = context.palette;
     return Container(
       padding: EdgeInsets.all(isWide ? 24 : 18),
       decoration: BoxDecoration(
-        color: LexiconColors.paperElevated,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: LexiconColors.hairlineRule),
+        border: Border.all(color: palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -933,6 +945,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                     style: LexiconTheme.serifStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.w600,
+                      color: palette.headingInk,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -940,7 +953,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                     'Separate from your Saved Words and Discovery History.',
                     style: LexiconTheme.sansStyle(
                       fontSize: 13.5,
-                      color: LexiconColors.slateInk,
+                      color: palette.mutedInk,
                     ),
                   ),
                 ],
@@ -982,7 +995,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
               physics: const NeverScrollableScrollPhysics(),
               itemCount: _historyItems.length,
               separatorBuilder: (context, index) =>
-                  const Divider(color: LexiconColors.softDivider, height: 1),
+                  Divider(color: palette.divider, height: 1),
               itemBuilder: (context, index) {
                 final item = _historyItems[index];
                 final isBusy = _savingHistoryIds.contains(item.id);
@@ -1037,6 +1050,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                                                 style: LexiconTheme.serifStyle(
                                                   fontSize: 19,
                                                   fontWeight: FontWeight.w600,
+                                                  color: palette.headingInk,
                                                 ),
                                               ),
                                               Text(
@@ -1044,7 +1058,9 @@ class _CollectionScreenState extends State<CollectionScreen> {
                                                     .toUpperCase(),
                                                 style: LexiconTheme.monoStyle(
                                                   fontSize: 10.5,
-                                                  color: LexiconColors.cobalt,
+                                                  color: palette.isMonochrome
+                                                      ? palette.mutedInk
+                                                      : LexiconColors.cobalt,
                                                   fontWeight: FontWeight.w700,
                                                 ),
                                               ),
@@ -1055,7 +1071,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                                             '${item.wordEntry.hindiMeaning} · ${_formatDate(item.searchedAt)}',
                                             style: LexiconTheme.sansStyle(
                                               fontSize: 13,
-                                              color: LexiconColors.slateInk,
+                                              color: palette.mutedInk,
                                             ),
                                           ),
                                         ],
@@ -1071,16 +1087,16 @@ class _CollectionScreenState extends State<CollectionScreen> {
                                       vertical: 6,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: LexiconColors.successBg,
+                                      color: palette.successBg,
                                       borderRadius: BorderRadius.circular(100),
                                     ),
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: <Widget>[
-                                        const Icon(
+                                        Icon(
                                           Icons.bookmark_rounded,
                                           size: 15,
-                                          color: LexiconColors.emeraldSage,
+                                          color: palette.successFg,
                                         ),
                                         const SizedBox(width: 4),
                                         Text(
@@ -1088,7 +1104,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                                           style: LexiconTheme.monoStyle(
                                             fontSize: 11,
                                             fontWeight: FontWeight.w700,
-                                            color: LexiconColors.emeraldSage,
+                                            color: palette.successFg,
                                           ),
                                         ),
                                       ],
@@ -1129,12 +1145,13 @@ class _CollectionScreenState extends State<CollectionScreen> {
   }
 
   Widget _buildReadingCompanionTab() {
+    final palette = context.palette;
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: LexiconColors.paperElevated,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: LexiconColors.hairlineRule),
+        border: Border.all(color: palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1142,16 +1159,16 @@ class _CollectionScreenState extends State<CollectionScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
-              color: LexiconColors.buttercream,
+              color: palette.highlightBg,
               borderRadius: BorderRadius.circular(100),
-              border: Border.all(color: LexiconColors.buttercreamBorder),
+              border: Border.all(color: palette.highlightBorder),
             ),
             child: Text(
               'COMING SOON · PHASE 2 READING COMPANION',
               style: LexiconTheme.monoStyle(
                 fontSize: 10.5,
                 fontWeight: FontWeight.w700,
-                color: LexiconColors.obsidianInk,
+                color: palette.highlightFg,
               ),
             ),
           ),
@@ -1161,6 +1178,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
             style: LexiconTheme.serifStyle(
               fontSize: 24,
               fontWeight: FontWeight.w600,
+              color: palette.headingInk,
             ),
           ),
           const SizedBox(height: 8),
@@ -1169,7 +1187,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
             'chapter with page numbers and reading passages.',
             style: LexiconTheme.sansStyle(
               fontSize: 14.5,
-              color: LexiconColors.slateInk,
+              color: palette.mutedInk,
               height: 1.5,
             ),
           ),
@@ -1186,7 +1204,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
             ],
           ),
           const SizedBox(height: 18),
-          const Divider(color: LexiconColors.softDivider, height: 1),
+          Divider(color: palette.divider, height: 1),
           const SizedBox(height: 16),
           if (_isLoadingBooks)
             const Center(child: CircularProgressIndicator())
@@ -1201,7 +1219,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
               'No books added yet. Add a title above to prepare your Phase 2 shelf.',
               style: LexiconTheme.sansStyle(
                 fontSize: 13.5,
-                color: LexiconColors.slateInk,
+                color: palette.mutedInk,
               ),
             )
           else
@@ -1216,9 +1234,9 @@ class _CollectionScreenState extends State<CollectionScreen> {
                       vertical: 12,
                     ),
                     decoration: BoxDecoration(
-                      color: LexiconColors.warmSand.withValues(alpha: 0.65),
+                      color: palette.chipSurface,
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: LexiconColors.hairlineRule),
+                      border: Border.all(color: palette.border),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1229,6 +1247,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                           style: LexiconTheme.serifStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
+                            color: palette.headingInk,
                           ),
                         ),
                         if (book.author != null &&
@@ -1237,7 +1256,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                             book.author!.trim(),
                             style: LexiconTheme.sansStyle(
                               fontSize: 12.5,
-                              color: LexiconColors.slateInk,
+                              color: palette.mutedInk,
                             ),
                           ),
                       ],
@@ -1269,12 +1288,15 @@ class _CollectionScreenState extends State<CollectionScreen> {
 class _GuestVaultStoryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: LexiconColors.warmSand.withValues(alpha: 0.58),
+        color: palette.chipSurface.withValues(
+          alpha: palette.isMonochrome ? 0.72 : 0.58,
+        ),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: LexiconColors.hairlineRule),
+        border: Border.all(color: palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1284,7 +1306,9 @@ class _GuestVaultStoryCard extends StatelessWidget {
             style: LexiconTheme.monoStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
-              color: LexiconColors.cobalt,
+              color: palette.isMonochrome
+                  ? palette.mutedInk
+                  : LexiconColors.cobalt,
               letterSpacing: 0.7,
             ),
           ),
@@ -1295,6 +1319,7 @@ class _GuestVaultStoryCard extends StatelessWidget {
               fontSize: 28,
               fontWeight: FontWeight.w600,
               height: 1.15,
+              color: palette.headingInk,
             ),
           ),
           const SizedBox(height: 12),
@@ -1303,7 +1328,7 @@ class _GuestVaultStoryCard extends StatelessWidget {
             'Saved Words, personal notes, and Search History are private to your account.',
             style: LexiconTheme.sansStyle(
               fontSize: 14.5,
-              color: LexiconColors.slateInk,
+              color: palette.mutedInk,
               height: 1.55,
             ),
           ),
@@ -1339,7 +1364,7 @@ class _VaultFeatureBullet extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Icon(icon, size: 18, color: LexiconColors.emeraldSage),
+        Icon(icon, size: 18, color: context.palette.successFg),
         const SizedBox(width: 10),
         Expanded(
           child: Text(
@@ -1370,15 +1395,16 @@ class _SavedWordCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final entry = view.details.entry;
     final note = view.savedWord.note?.trim();
 
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: LexiconColors.paperElevated,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: LexiconColors.hairlineRule),
+        border: Border.all(color: palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1393,21 +1419,24 @@ class _SavedWordCard extends StatelessWidget {
                 style: LexiconTheme.serifStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.w600,
+                  color: palette.headingInk,
                 ),
               ),
               _TagPill(
                 label: entry.primaryPos.toUpperCase(),
-                color: LexiconColors.cobalt,
+                color: palette.isMonochrome
+                    ? palette.headingInk
+                    : LexiconColors.cobalt,
               ),
               _TagPill(
                 label: view.savedWord.source.toUpperCase(),
-                color: LexiconColors.emeraldSage,
+                color: palette.successFg,
               ),
               Text(
                 'Saved ${_formatDate(view.savedWord.savedAt)}',
                 style: LexiconTheme.monoStyle(
                   fontSize: 11,
-                  color: LexiconColors.slateInk,
+                  color: palette.mutedInk,
                 ),
               ),
             ],
@@ -1423,6 +1452,7 @@ class _SavedWordCard extends StatelessWidget {
                 style: LexiconTheme.sansStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
+                  color: palette.headingInk,
                 ),
               ),
               if (entry.hindiTransliteration.trim().isNotEmpty)
@@ -1430,7 +1460,7 @@ class _SavedWordCard extends StatelessWidget {
                   '(${entry.hindiTransliteration.trim()})',
                   style: LexiconTheme.monoStyle(
                     fontSize: 12,
-                    color: LexiconColors.slateInk,
+                    color: palette.mutedInk,
                   ),
                 ),
             ],
@@ -1440,7 +1470,7 @@ class _SavedWordCard extends StatelessWidget {
             entry.simpleExplanation,
             style: LexiconTheme.sansStyle(
               fontSize: 14.5,
-              color: LexiconColors.slateInk,
+              color: palette.mutedInk,
               height: 1.5,
             ),
           ),
@@ -1449,11 +1479,13 @@ class _SavedWordCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
               decoration: BoxDecoration(
-                color: LexiconColors.buttercream,
+                color: palette.highlightBg,
                 borderRadius: BorderRadius.circular(10),
-                border: const Border(
+                border: Border(
                   left: BorderSide(
-                    color: LexiconColors.cobalt,
+                    color: palette.isMonochrome
+                        ? palette.headingInk
+                        : LexiconColors.cobalt,
                     width: 3,
                   ),
                 ),
@@ -1462,7 +1494,7 @@ class _SavedWordCard extends StatelessWidget {
                 note,
                 style: LexiconTheme.sansStyle(
                   fontSize: 13.5,
-                  color: LexiconColors.obsidianInk,
+                  color: palette.highlightFg,
                 ),
               ),
             ),
@@ -1489,7 +1521,7 @@ class _SavedWordCard extends StatelessWidget {
                 key: ValueKey<String>('collection_remove_${entry.word}'),
                 onPressed: onRemove,
                 style: TextButton.styleFrom(
-                  foregroundColor: LexiconColors.errorCrimson,
+                  foregroundColor: palette.errorFg,
                 ),
                 icon: const Icon(Icons.delete_outline_rounded, size: 18),
                 label: const Text('Remove'),
@@ -1543,12 +1575,13 @@ class _EmptyCollectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Container(
       padding: const EdgeInsets.all(28),
       decoration: BoxDecoration(
-        color: LexiconColors.paperElevated,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: LexiconColors.hairlineRule),
+        border: Border.all(color: palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1558,6 +1591,7 @@ class _EmptyCollectionCard extends StatelessWidget {
             style: LexiconTheme.serifStyle(
               fontSize: 22,
               fontWeight: FontWeight.w600,
+              color: palette.headingInk,
             ),
           ),
           const SizedBox(height: 8),
@@ -1565,7 +1599,7 @@ class _EmptyCollectionCard extends StatelessWidget {
             subtitle,
             style: LexiconTheme.sansStyle(
               fontSize: 14.5,
-              color: LexiconColors.slateInk,
+              color: palette.mutedInk,
               height: 1.5,
             ),
           ),
@@ -1662,7 +1696,7 @@ class _EditNoteDialogState extends State<_EditNoteDialog> {
                 _error!,
                 style: LexiconTheme.sansStyle(
                   fontSize: 13,
-                  color: LexiconColors.errorCrimson,
+                  color: context.palette.errorFg,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -1780,7 +1814,7 @@ class _CreateBookDialogState extends State<_CreateBookDialog> {
                 _error!,
                 style: LexiconTheme.sansStyle(
                   fontSize: 13,
-                  color: LexiconColors.errorCrimson,
+                  color: context.palette.errorFg,
                 ),
               ),
             ],
@@ -1821,6 +1855,7 @@ class _DeleteHistoryIconButtonState extends State<_DeleteHistoryIconButton> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Tooltip(
       message: 'Remove from history',
       child: MouseRegion(
@@ -1840,15 +1875,13 @@ class _DeleteHistoryIconButtonState extends State<_DeleteHistoryIconButton> {
               height: 34,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: _hovered ? LexiconColors.errorBg : Colors.transparent,
+                color: _hovered ? palette.errorBg : Colors.transparent,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(
                 Icons.delete_outline_rounded,
                 size: 18,
-                color: _hovered
-                    ? LexiconColors.errorCrimson
-                    : LexiconColors.slateInk,
+                color: _hovered ? palette.errorFg : palette.mutedInk,
               ),
             ),
           ),

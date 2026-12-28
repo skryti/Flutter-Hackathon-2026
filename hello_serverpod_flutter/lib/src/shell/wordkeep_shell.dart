@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 import '../core/app_constants.dart';
 import '../core/pronunciation_player.dart';
 import '../data/vocabulary_repository.dart';
+import '../screens/calendar_screen.dart';
 import '../screens/collection_screen.dart';
 import '../screens/discover_screen.dart';
 import '../screens/explore_screen.dart';
 import '../screens/game_lab_screen.dart';
 import '../theme/lexicon_theme.dart';
+import '../theme/lexicon_theme_controller.dart';
 import '../widgets/alphabet_rain_easter_egg.dart';
 import '../widgets/auth_sheet.dart';
 
@@ -17,6 +19,7 @@ enum WordkeepSection {
   collection,
   discover,
   gameLab,
+  calendar,
 }
 
 /// Responsive editorial navigation shell for Wordkeep.
@@ -29,11 +32,13 @@ class WordkeepShell extends StatefulWidget {
     super.key,
     required this.repository,
     required this.pronunciationPlayer,
+    this.themeController,
     this.forceDisableAnimations,
   });
 
   final VocabularyRepository repository;
   final PronunciationPlayer pronunciationPlayer;
+  final LexiconThemeController? themeController;
   final bool? forceDisableAnimations;
 
   @override
@@ -69,6 +74,7 @@ class _WordkeepShellState extends State<WordkeepShell> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final mediaDisableAnimations =
         MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     final disableAnimations =
@@ -93,7 +99,7 @@ class _WordkeepShellState extends State<WordkeepShell> {
 
             if (isDesktop) {
               return Material(
-                color: LexiconColors.canvasParchment,
+                color: palette.canvas,
                 child: SafeArea(
                   child: Row(
                     children: <Widget>[
@@ -110,6 +116,7 @@ class _WordkeepShellState extends State<WordkeepShell> {
                       ),
                       Expanded(
                         child: Scaffold(
+                          backgroundColor: palette.canvas,
                           body: bodyContent,
                         ),
                       ),
@@ -120,9 +127,10 @@ class _WordkeepShellState extends State<WordkeepShell> {
             }
 
             return Scaffold(
+              backgroundColor: palette.canvas,
               appBar: AppBar(
-                backgroundColor: LexiconColors.cobalt,
-                foregroundColor: LexiconColors.canvasParchment,
+                backgroundColor: palette.sidebarBg,
+                foregroundColor: palette.sidebarTitle,
                 titleSpacing: 16,
                 title: Row(
                   children: <Widget>[
@@ -135,7 +143,7 @@ class _WordkeepShellState extends State<WordkeepShell> {
                         style: LexiconTheme.serifStyle(
                           fontSize: 21,
                           fontWeight: FontWeight.w700,
-                          color: LexiconColors.canvasParchment,
+                          color: palette.sidebarTitle,
                         ),
                       ),
                     ),
@@ -154,13 +162,16 @@ class _WordkeepShellState extends State<WordkeepShell> {
               ),
               body: bodyContent,
               bottomNavigationBar: Container(
-                decoration: const BoxDecoration(
-                  color: LexiconColors.cobalt,
+                decoration: BoxDecoration(
+                  color: palette.sidebarBg,
                   border: Border(
-                    top: BorderSide(color: LexiconColors.cobaltDark),
+                    top: BorderSide(color: palette.sidebarDivider),
                   ),
                 ),
                 child: NavigationBar(
+                  backgroundColor: palette.sidebarBg,
+                  indicatorColor: palette.sidebarActiveBg,
+                  labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
                   selectedIndex: _activeSection.index,
                   onDestinationSelected: (index) => setState(
                     () => _activeSection = WordkeepSection.values[index],
@@ -184,7 +195,12 @@ class _WordkeepShellState extends State<WordkeepShell> {
                     NavigationDestination(
                       icon: Icon(Icons.bolt_outlined),
                       selectedIcon: Icon(Icons.bolt_rounded),
-                      label: 'Game Lab',
+                      label: 'Games',
+                    ),
+                    NavigationDestination(
+                      icon: Icon(Icons.calendar_month_outlined),
+                      selectedIcon: Icon(Icons.calendar_month_rounded),
+                      label: 'Calendar',
                     ),
                   ],
                 ),
@@ -202,6 +218,7 @@ class _WordkeepShellState extends State<WordkeepShell> {
         key: const ValueKey<WordkeepSection>(WordkeepSection.explore),
         repository: widget.repository,
         pronunciationPlayer: widget.pronunciationPlayer,
+        themeController: widget.themeController,
         pendingWord: _pendingExploreWord,
         pendingRecordHistory: _pendingRecordHistory,
         onPendingWordConsumed: _consumePendingExploreWord,
@@ -224,6 +241,14 @@ class _WordkeepShellState extends State<WordkeepShell> {
         key: const ValueKey<WordkeepSection>(WordkeepSection.gameLab),
         repository: widget.repository,
         onOpenWord: _openWordInExplore,
+        forceDisableAnimations: widget.forceDisableAnimations,
+      ),
+      WordkeepSection.calendar => CalendarScreen(
+        key: const ValueKey<WordkeepSection>(WordkeepSection.calendar),
+        repository: widget.repository,
+        onOpenWord: _openWordInExplore,
+        onSignIn: _openAccountDialog,
+        onEnterDemo: widget.repository.enterDemoMode,
         forceDisableAnimations: widget.forceDisableAnimations,
       ),
     };
@@ -253,6 +278,7 @@ class _DesktopNavRail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final disableAnimations =
         MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 
@@ -286,14 +312,20 @@ class _DesktopNavRail extends StatelessWidget {
         selectedIcon: Icons.bolt_rounded,
         label: 'Game Lab',
       ),
+      (
+        section: WordkeepSection.calendar,
+        icon: Icons.calendar_month_outlined,
+        selectedIcon: Icons.calendar_month_rounded,
+        label: 'Calendar',
+      ),
     ];
 
     return Container(
       width: extended ? 252 : 88,
-      decoration: const BoxDecoration(
-        color: LexiconColors.cobalt,
+      decoration: BoxDecoration(
+        color: palette.sidebarBg,
         border: Border(
-          right: BorderSide(color: LexiconColors.cobaltDark),
+          right: BorderSide(color: palette.sidebarDivider),
         ),
       ),
       child: Column(
@@ -319,7 +351,7 @@ class _DesktopNavRail extends StatelessWidget {
                             style: LexiconTheme.serifStyle(
                               fontSize: 21,
                               fontWeight: FontWeight.w700,
-                              color: LexiconColors.canvasParchment,
+                              color: palette.sidebarTitle,
                             ),
                           ),
                         ),
@@ -328,7 +360,7 @@ class _DesktopNavRail extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: LexiconTheme.monoStyle(
                             fontSize: 10,
-                            color: LexiconColors.sidebarSubtitle,
+                            color: palette.sidebarSubtitle,
                           ),
                         ),
                       ],
@@ -360,29 +392,29 @@ class _DesktopNavRail extends StatelessWidget {
               child: NavigationRail(
                 extended: false,
                 minWidth: 86,
-                backgroundColor: LexiconColors.cobalt,
+                backgroundColor: palette.sidebarBg,
                 useIndicator: true,
-                indicatorColor: LexiconColors.buttercreamActive,
+                indicatorColor: palette.sidebarActiveBg,
                 indicatorShape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
-                selectedIconTheme: const IconThemeData(
-                  color: LexiconColors.cobalt,
+                selectedIconTheme: IconThemeData(
+                  color: palette.sidebarActiveFg,
                   size: 22,
                 ),
-                unselectedIconTheme: const IconThemeData(
-                  color: LexiconColors.sidebarInactive,
+                unselectedIconTheme: IconThemeData(
+                  color: palette.sidebarInactive,
                   size: 22,
                 ),
                 selectedLabelTextStyle: LexiconTheme.sansStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: LexiconColors.buttercreamActive,
+                  color: palette.sidebarActiveBg,
                 ),
                 unselectedLabelTextStyle: LexiconTheme.sansStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: LexiconColors.sidebarInactive,
+                  color: palette.sidebarInactive,
                 ),
                 labelType: NavigationRailLabelType.all,
                 selectedIndex: activeSection.index,
@@ -403,7 +435,7 @@ class _DesktopNavRail extends StatelessWidget {
                           style: LexiconTheme.serifStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
-                            color: LexiconColors.canvasParchment,
+                            color: palette.sidebarTitle,
                           ),
                         ),
                       ),
@@ -431,10 +463,15 @@ class _DesktopNavRail extends StatelessWidget {
                     selectedIcon: Icon(Icons.bolt_rounded),
                     label: Text('Game Lab'),
                   ),
+                  NavigationRailDestination(
+                    icon: Icon(Icons.calendar_month_outlined),
+                    selectedIcon: Icon(Icons.calendar_month_rounded),
+                    label: Text('Calendar'),
+                  ),
                 ],
               ),
             ),
-          const Divider(color: LexiconColors.cobaltDark, height: 1),
+          Divider(color: palette.sidebarDivider, height: 1),
           Padding(
             padding: const EdgeInsets.fromLTRB(15, 14, 15, 16),
             child: _RailAccountPill(
@@ -478,15 +515,16 @@ class _DesktopSidebarNavPillState extends State<_DesktopSidebarNavPill> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final isSelected = widget.selected;
     final bgColor = isSelected
-        ? LexiconColors.buttercreamActive
+        ? palette.sidebarActiveBg
         : _hovered
-        ? const Color(0x1AFFFFFF)
+        ? palette.sidebarHover
         : Colors.transparent;
     final fgColor = isSelected
-        ? LexiconColors.cobalt
-        : const Color(0xFFE8ECF5);
+        ? palette.sidebarActiveFg
+        : palette.sidebarInactive;
 
     return MouseRegion(
       cursor: SystemMouseCursors.click,
@@ -620,6 +658,7 @@ class _BrandMonogramBadgeState extends State<_BrandMonogramBadge>
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final disableAnimations =
         MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     final hoverScale = (!_hovered || disableAnimations) ? 1.0 : 1.06;
@@ -649,11 +688,16 @@ class _BrandMonogramBadgeState extends State<_BrandMonogramBadge>
             height: widget.size,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: LexiconColors.vermilion,
+              color: palette.isMonochrome
+                  ? const Color(0xFFFFFFFF)
+                  : LexiconColors.vermilion,
               borderRadius: BorderRadius.circular(10),
               boxShadow: <BoxShadow>[
                 BoxShadow(
-                  color: LexiconColors.vermilion.withValues(alpha: 0.25),
+                  color: (palette.isMonochrome
+                          ? Colors.white
+                          : LexiconColors.vermilion)
+                      .withValues(alpha: 0.22),
                   blurRadius: 8,
                   offset: const Offset(0, 3),
                 ),
@@ -664,7 +708,9 @@ class _BrandMonogramBadgeState extends State<_BrandMonogramBadge>
               style: LexiconTheme.serifStyle(
                 fontSize: widget.size * 0.56,
                 fontWeight: FontWeight.w700,
-                color: LexiconColors.canvasParchment,
+                color: palette.isMonochrome
+                    ? const Color(0xFF050506)
+                    : LexiconColors.canvasParchment,
               ),
             ),
           ),
@@ -693,14 +739,17 @@ class _RailAccountPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final bgColor = isDemoMode
-        ? LexiconColors.buttercreamActive.withValues(alpha: 0.22)
+        ? palette.sidebarActiveBg.withValues(alpha: 0.22)
         : isAuthenticated
-        ? LexiconColors.buttercreamActive.withValues(alpha: 0.16)
-        : LexiconColors.sidebarSignInFill;
+        ? palette.sidebarActiveBg.withValues(alpha: 0.16)
+        : const Color(0x1AFFFFFF);
     final fgColor = isAuthenticated
-        ? LexiconColors.buttercreamActive
-        : LexiconColors.canvasParchment;
+        ? (palette.isMonochrome
+              ? const Color(0xFFFFFFFF)
+              : LexiconColors.buttercreamActive)
+        : palette.sidebarTitle;
 
     final accountPill = Tooltip(
       message: isDemoMode
@@ -842,6 +891,10 @@ class _MobileAccountButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+    final activeTint = palette.isMonochrome
+        ? const Color(0xFFFFFFFF)
+        : LexiconColors.buttercreamActive;
     return OutlinedButton.icon(
       key: const ValueKey<String>('shell_account_button'),
       onPressed: onPressed,
@@ -849,11 +902,11 @@ class _MobileAccountButton extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         minimumSize: const Size(0, 36),
         backgroundColor: isAuthenticated
-            ? LexiconColors.buttercreamActive.withValues(alpha: 0.16)
+            ? activeTint.withValues(alpha: 0.16)
             : LexiconColors.sidebarSignInFill,
         side: BorderSide(
           color: isAuthenticated
-              ? LexiconColors.buttercreamActive.withValues(alpha: 0.55)
+              ? activeTint.withValues(alpha: 0.55)
               : LexiconColors.sidebarSignInBorder,
         ),
       ),
@@ -864,9 +917,7 @@ class _MobileAccountButton extends StatelessWidget {
             ? Icons.verified_user_rounded
             : Icons.person_outline_rounded,
         size: 16,
-        color: isAuthenticated
-            ? LexiconColors.buttercreamActive
-            : LexiconColors.canvasParchment,
+        color: isAuthenticated ? activeTint : palette.sidebarTitle,
       ),
       label: Text(
         isDemoMode
@@ -877,9 +928,7 @@ class _MobileAccountButton extends StatelessWidget {
         style: LexiconTheme.sansStyle(
           fontSize: 12.5,
           fontWeight: FontWeight.w700,
-          color: isAuthenticated
-              ? LexiconColors.buttercreamActive
-              : LexiconColors.canvasParchment,
+          color: isAuthenticated ? activeTint : palette.sidebarTitle,
         ),
       ),
     );

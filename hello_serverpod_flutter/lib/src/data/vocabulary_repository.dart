@@ -87,6 +87,10 @@ abstract interface class VocabularyRepository {
   Future<List<SearchHistoryItem>> getSearchHistory({int limit = 30});
   Future<bool> deleteSearchHistoryEntry(int historyId);
   Future<int> clearSearchHistory();
+  Future<List<ActivityCalendarDay>> getActivityCalendar({
+    int? year,
+    int tzOffsetMinutes = 0,
+  });
 
   Future<WordDetails> getRandomWord({
     List<int> excludeWordEntryIds = const [],
@@ -520,6 +524,24 @@ class ServerpodVocabularyRepository implements VocabularyRepository {
       return demo.clearSearchHistory();
     }
     return _client.collection.clearSearchHistory();
+  }
+
+  @override
+  Future<List<ActivityCalendarDay>> getActivityCalendar({
+    int? year,
+    int tzOffsetMinutes = 0,
+  }) async {
+    final demo = _demoState;
+    if (demo != null) {
+      return demo.buildActivityCalendar(
+        year: year,
+        tzOffsetMinutes: tzOffsetMinutes,
+      );
+    }
+    return _client.collection.getActivityCalendar(
+      year: year,
+      tzOffsetMinutes: tzOffsetMinutes,
+    );
   }
 
   @override

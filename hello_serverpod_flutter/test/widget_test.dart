@@ -1004,6 +1004,15 @@ class FakeVocabularyRepository implements VocabularyRepository {
   }
 
   @override
+  Future<List<ActivityCalendarDay>> getActivityCalendar({
+    int? year,
+    int tzOffsetMinutes = 0,
+  }) async {
+    if (!_isAuthenticated) throw _unauthorizedException();
+    return const <ActivityCalendarDay>[];
+  }
+
+  @override
   Future<WordDetails> getRandomWord({
     List<int> excludeWordEntryIds = const <int>[],
   }) async {

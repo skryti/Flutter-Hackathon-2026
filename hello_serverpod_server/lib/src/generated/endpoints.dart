@@ -693,6 +693,32 @@ class Endpoints extends _is.EndpointDispatch {
                   (endpoints['collection'] as _iolttr7o.CollectionEndpoint)
                       .clearSearchHistory(session),
         ),
+        'getActivityCalendar': _is.MethodConnector(
+          name: 'getActivityCalendar',
+          params: {
+            'year': _is.ParameterDescription(
+              name: 'year',
+              type: _is.getType<int?>(),
+              nullable: true,
+            ),
+            'tzOffsetMinutes': _is.ParameterDescription(
+              name: 'tzOffsetMinutes',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['collection'] as _iolttr7o.CollectionEndpoint)
+                      .getActivityCalendar(
+                        session,
+                        year: params['year'],
+                        tzOffsetMinutes: params['tzOffsetMinutes'],
+                      ),
+        ),
       },
     );
     connectors['discovery'] = _is.EndpointConnector(

@@ -13,6 +13,8 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:hello_serverpod_client/src/protocol/ideas/idea.dart'
     as _iygbz4re;
+import 'package:hello_serverpod_client/src/protocol/vocabulary/activity_calendar_day.dart'
+    as _i9gjpsno;
 import 'package:hello_serverpod_client/src/protocol/vocabulary/book.dart'
     as _i3eysqik;
 import 'package:hello_serverpod_client/src/protocol/vocabulary/book_word.dart'
@@ -29,8 +31,10 @@ import 'package:serverpod_auth_idp_client/serverpod_auth_idp_client.dart'
     as _iaic;
 import 'package:serverpod_client/serverpod_client.dart' as _isc;
 import 'ideas/idea.dart' as _it64ixt2;
+import 'vocabulary/activity_calendar_day.dart' as _igyv7vjb;
 import 'vocabulary/book.dart' as _iyvujis2;
 import 'vocabulary/book_word.dart' as _ilaotqc5;
+import 'vocabulary/calendar_saved_word.dart' as _i4t117q6;
 import 'vocabulary/cheat_sheet_entry.dart' as _i133qp60;
 import 'vocabulary/discovery_history.dart' as _i8bmahz3;
 import 'vocabulary/discovery_history_item.dart' as _i4wuesx3;
@@ -52,8 +56,10 @@ import 'vocabulary/word_meaning_group.dart' as _i1vsbi36;
 import 'vocabulary/word_meaning_item.dart' as _ikow52y8;
 import 'vocabulary/word_relation.dart' as _iro0kc9l;
 export 'ideas/idea.dart';
+export 'vocabulary/activity_calendar_day.dart';
 export 'vocabulary/book.dart';
 export 'vocabulary/book_word.dart';
+export 'vocabulary/calendar_saved_word.dart';
 export 'vocabulary/cheat_sheet_entry.dart';
 export 'vocabulary/discovery_history.dart';
 export 'vocabulary/discovery_history_item.dart';
@@ -90,8 +96,10 @@ class Protocol extends _isc.SerializationManager
         this,
         types: const [
           _isc.getType<_it64ixt2.Idea>,
+          _isc.getType<_igyv7vjb.ActivityCalendarDay>,
           _isc.getType<_iyvujis2.Book>,
           _isc.getType<_ilaotqc5.BookWord>,
+          _isc.getType<_i4t117q6.CalendarSavedWord>,
           _isc.getType<_i133qp60.CheatSheetEntry>,
           _isc.getType<_i8bmahz3.DiscoveryHistory>,
           _isc.getType<_i4wuesx3.DiscoveryHistoryItem>,
@@ -113,8 +121,10 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_ikow52y8.WordMeaningItem>,
           _isc.getType<_iro0kc9l.WordRelation>,
           _isc.getType<_it64ixt2.Idea?>,
+          _isc.getType<_igyv7vjb.ActivityCalendarDay?>,
           _isc.getType<_iyvujis2.Book?>,
           _isc.getType<_ilaotqc5.BookWord?>,
+          _isc.getType<_i4t117q6.CalendarSavedWord?>,
           _isc.getType<_i133qp60.CheatSheetEntry?>,
           _isc.getType<_i8bmahz3.DiscoveryHistory?>,
           _isc.getType<_i4wuesx3.DiscoveryHistoryItem?>,
@@ -135,6 +145,7 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_i1vsbi36.WordMeaningGroup?>,
           _isc.getType<_ikow52y8.WordMeaningItem?>,
           _isc.getType<_iro0kc9l.WordRelation?>,
+          _isc.getType<List<_i4t117q6.CalendarSavedWord>>,
           _isc.getType<List<_i9iqjf2o.PowerWordItem>>,
           _isc.getType<List<_i51g16wb.SavedWordView>>,
           _isc.getType<List<String>>,
@@ -144,6 +155,7 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<List<_i3eysqik.Book>>,
           _isc.getType<List<_i08mzfcz.BookWord>>,
           _isc.getType<List<_i5j56kdw.SearchHistoryItem>>,
+          _isc.getType<List<_i9gjpsno.ActivityCalendarDay>>,
           _isc.getType<List<int>>,
           _isc.getType<List<_iquxksrk.DiscoveryHistoryItem>>,
           _isc.getType<List<_ia8sju2w.CheatSheetEntry>>,
@@ -155,8 +167,10 @@ class Protocol extends _isc.SerializationManager
         ],
         classNames: const [
           'Idea',
+          'ActivityCalendarDay',
           'Book',
           'BookWord',
+          'CalendarSavedWord',
           'CheatSheetEntry',
           'DiscoveryHistory',
           'DiscoveryHistoryItem',
@@ -207,11 +221,17 @@ class Protocol extends _isc.SerializationManager
     if (t == _it64ixt2.Idea) {
       return _it64ixt2.Idea.fromJson(data) as T;
     }
+    if (t == _igyv7vjb.ActivityCalendarDay) {
+      return _igyv7vjb.ActivityCalendarDay.fromJson(data) as T;
+    }
     if (t == _iyvujis2.Book) {
       return _iyvujis2.Book.fromJson(data) as T;
     }
     if (t == _ilaotqc5.BookWord) {
       return _ilaotqc5.BookWord.fromJson(data) as T;
+    }
+    if (t == _i4t117q6.CalendarSavedWord) {
+      return _i4t117q6.CalendarSavedWord.fromJson(data) as T;
     }
     if (t == _i133qp60.CheatSheetEntry) {
       return _i133qp60.CheatSheetEntry.fromJson(data) as T;
@@ -276,11 +296,21 @@ class Protocol extends _isc.SerializationManager
     if (t == _isc.getType<_it64ixt2.Idea?>()) {
       return (data != null ? _it64ixt2.Idea.fromJson(data) : null) as T;
     }
+    if (t == _isc.getType<_igyv7vjb.ActivityCalendarDay?>()) {
+      return (data != null
+              ? _igyv7vjb.ActivityCalendarDay.fromJson(data)
+              : null)
+          as T;
+    }
     if (t == _isc.getType<_iyvujis2.Book?>()) {
       return (data != null ? _iyvujis2.Book.fromJson(data) : null) as T;
     }
     if (t == _isc.getType<_ilaotqc5.BookWord?>()) {
       return (data != null ? _ilaotqc5.BookWord.fromJson(data) : null) as T;
+    }
+    if (t == _isc.getType<_i4t117q6.CalendarSavedWord?>()) {
+      return (data != null ? _i4t117q6.CalendarSavedWord.fromJson(data) : null)
+          as T;
     }
     if (t == _isc.getType<_i133qp60.CheatSheetEntry?>()) {
       return (data != null ? _i133qp60.CheatSheetEntry.fromJson(data) : null)
@@ -366,6 +396,12 @@ class Protocol extends _isc.SerializationManager
     if (t == _isc.getType<_iro0kc9l.WordRelation?>()) {
       return (data != null ? _iro0kc9l.WordRelation.fromJson(data) : null) as T;
     }
+    if (t == List<_i4t117q6.CalendarSavedWord>) {
+      return (data as List)
+              .map((e) => deserialize<_i4t117q6.CalendarSavedWord>(e))
+              .toList()
+          as T;
+    }
     if (t == List<_i9iqjf2o.PowerWordItem>) {
       return (data as List)
               .map((e) => deserialize<_i9iqjf2o.PowerWordItem>(e))
@@ -415,6 +451,12 @@ class Protocol extends _isc.SerializationManager
               .toList()
           as T;
     }
+    if (t == List<_i9gjpsno.ActivityCalendarDay>) {
+      return (data as List)
+              .map((e) => deserialize<_i9gjpsno.ActivityCalendarDay>(e))
+              .toList()
+          as T;
+    }
     if (t == List<int>) {
       return (data as List).map((e) => deserialize<int>(e)).toList() as T;
     }
@@ -450,8 +492,10 @@ class Protocol extends _isc.SerializationManager
   static String? getClassNameForType(Type type) {
     return switch (type) {
       _it64ixt2.Idea => 'Idea',
+      _igyv7vjb.ActivityCalendarDay => 'ActivityCalendarDay',
       _iyvujis2.Book => 'Book',
       _ilaotqc5.BookWord => 'BookWord',
+      _i4t117q6.CalendarSavedWord => 'CalendarSavedWord',
       _i133qp60.CheatSheetEntry => 'CheatSheetEntry',
       _i8bmahz3.DiscoveryHistory => 'DiscoveryHistory',
       _i4wuesx3.DiscoveryHistoryItem => 'DiscoveryHistoryItem',
@@ -491,10 +535,14 @@ class Protocol extends _isc.SerializationManager
     switch (data) {
       case _it64ixt2.Idea():
         return 'Idea';
+      case _igyv7vjb.ActivityCalendarDay():
+        return 'ActivityCalendarDay';
       case _iyvujis2.Book():
         return 'Book';
       case _ilaotqc5.BookWord():
         return 'BookWord';
+      case _i4t117q6.CalendarSavedWord():
+        return 'CalendarSavedWord';
       case _i133qp60.CheatSheetEntry():
         return 'CheatSheetEntry';
       case _i8bmahz3.DiscoveryHistory():
@@ -560,11 +608,17 @@ class Protocol extends _isc.SerializationManager
     if (dataClassName == 'Idea') {
       return deserialize<_it64ixt2.Idea>(data['data']);
     }
+    if (dataClassName == 'ActivityCalendarDay') {
+      return deserialize<_igyv7vjb.ActivityCalendarDay>(data['data']);
+    }
     if (dataClassName == 'Book') {
       return deserialize<_iyvujis2.Book>(data['data']);
     }
     if (dataClassName == 'BookWord') {
       return deserialize<_ilaotqc5.BookWord>(data['data']);
+    }
+    if (dataClassName == 'CalendarSavedWord') {
+      return deserialize<_i4t117q6.CalendarSavedWord>(data['data']);
     }
     if (dataClassName == 'CheatSheetEntry') {
       return deserialize<_i133qp60.CheatSheetEntry>(data['data']);

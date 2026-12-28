@@ -1,0 +1,7 @@
+class: CalendarSavedWord
+fields:
+  wordEntryId: int
+  word: String
+  displayWord: String
+  primaryPos: String
+  hindiMeaning: String

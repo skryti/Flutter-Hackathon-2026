@@ -305,13 +305,25 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   void _showSnack(String message, {bool isError = false}) {
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (messenger == null) return;
+    final palette = context.palette;
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
       SnackBar(
         backgroundColor: isError
-            ? LexiconColors.errorCrimson
-            : LexiconColors.obsidianInk,
-        content: Text(message),
+            ? (palette.isMonochrome ? palette.errorBg : LexiconColors.errorCrimson)
+            : (palette.isMonochrome
+                  ? const Color(0xFFF5F5F7)
+                  : LexiconColors.obsidianInk),
+        content: Text(
+          message,
+          style: TextStyle(
+            color: isError
+                ? (palette.isMonochrome ? palette.errorFg : Colors.white)
+                : (palette.isMonochrome
+                      ? const Color(0xFF0D0D0F)
+                      : LexiconColors.canvasParchment),
+          ),
+        ),
       ),
     );
   }
@@ -352,15 +364,16 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   }
 
   Widget _buildSpotlightHeader({required bool isWide}) {
+    final palette = context.palette;
     final current = _currentWord;
     final isSaved = current?.isSaved ?? false;
 
     return Container(
       padding: EdgeInsets.all(isWide ? 24 : 18),
       decoration: BoxDecoration(
-        color: LexiconColors.paperElevated,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: LexiconColors.hairlineRule),
+        border: Border.all(color: palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -379,7 +392,9 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                     style: LexiconTheme.monoStyle(
                       fontSize: 10.5,
                       fontWeight: FontWeight.w700,
-                      color: LexiconColors.cobalt,
+                      color: palette.isMonochrome
+                          ? palette.mutedInk
+                          : LexiconColors.cobalt,
                       letterSpacing: 0.7,
                     ),
                   ),
@@ -389,6 +404,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                     style: LexiconTheme.serifStyle(
                       fontSize: isWide ? 32 : 26,
                       fontWeight: FontWeight.w600,
+                      color: palette.headingInk,
                     ),
                   ),
                 ],
@@ -422,8 +438,13 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                     : _handleSave,
                 style: FilledButton.styleFrom(
                   backgroundColor: isSaved
-                      ? LexiconColors.emeraldSage
-                      : LexiconColors.cobalt,
+                      ? (palette.isMonochrome
+                            ? palette.successBg
+                            : LexiconColors.emeraldSage)
+                      : palette.accent,
+                  foregroundColor: isSaved
+                      ? (palette.isMonochrome ? palette.successFg : Colors.white)
+                      : palette.onAccent,
                 ),
                 icon: Icon(
                   isSaved
@@ -457,15 +478,16 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   }
 
   Widget _buildDiscoveryHistoryPanel({required bool isWide}) {
+    final palette = context.palette;
     final isAuthenticated = widget.repository.isAuthenticated;
 
     return Container(
       key: const ValueKey<String>('discover_history_panel'),
       padding: EdgeInsets.all(isWide ? 22 : 16),
       decoration: BoxDecoration(
-        color: LexiconColors.diagramIvory,
+        color: palette.diagramBg,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: LexiconColors.hairlineRule),
+        border: Border.all(color: palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -478,6 +500,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                   style: LexiconTheme.serifStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w600,
+                    color: palette.headingInk,
                   ),
                 ),
               ),
@@ -496,7 +519,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
               '(viewed, saved, and skipped words) across sessions.',
               style: LexiconTheme.sansStyle(
                 fontSize: 13.5,
-                color: LexiconColors.slateInk,
+                color: palette.mutedInk,
                 height: 1.45,
               ),
             ),
@@ -527,7 +550,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
               'No discoveries recorded yet. Generate or skip words below to start your log.',
               style: LexiconTheme.sansStyle(
                 fontSize: 13.5,
-                color: LexiconColors.slateInk,
+                color: palette.mutedInk,
               ),
             )
           else
@@ -536,7 +559,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
               physics: const NeverScrollableScrollPhysics(),
               itemCount: _historyItems.length,
               separatorBuilder: (context, index) =>
-                  const Divider(color: LexiconColors.softDivider, height: 1),
+                  Divider(color: palette.divider, height: 1),
               itemBuilder: (context, index) {
                 final item = _historyItems[index];
                 return Padding(
@@ -565,13 +588,14 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                                   style: LexiconTheme.serifStyle(
                                     fontSize: 18,
                                     fontWeight: FontWeight.w600,
+                                    color: palette.headingInk,
                                   ),
                                 ),
                                 Text(
                                   '${item.wordEntry.primaryPos} · ${item.wordEntry.hindiMeaning}',
                                   style: LexiconTheme.sansStyle(
                                     fontSize: 13,
-                                    color: LexiconColors.slateInk,
+                                    color: palette.mutedInk,
                                   ),
                                 ),
                               ],
@@ -627,11 +651,15 @@ class _DiscoveryActionBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final normalized = action.trim().toLowerCase();
     final (Color color, IconData icon) = switch (normalized) {
-      'saved' => (LexiconColors.emeraldSage, Icons.bookmark_rounded),
-      'skipped' => (LexiconColors.slateInk, Icons.skip_next_rounded),
-      _ => (LexiconColors.cobalt, Icons.visibility_outlined),
+      'saved' => (palette.successFg, Icons.bookmark_rounded),
+      'skipped' => (palette.mutedInk, Icons.skip_next_rounded),
+      _ => (
+        palette.isMonochrome ? palette.headingInk : LexiconColors.cobalt,
+        Icons.visibility_outlined,
+      ),
     };
 
     return Container(

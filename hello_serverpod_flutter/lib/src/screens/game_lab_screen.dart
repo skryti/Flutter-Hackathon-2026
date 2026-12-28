@@ -283,13 +283,25 @@ class _GameLabScreenState extends State<GameLabScreen> {
   void _showSnack(String message, {bool isError = false}) {
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (messenger == null) return;
+    final palette = context.palette;
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
       SnackBar(
         backgroundColor: isError
-            ? LexiconColors.errorCrimson
-            : LexiconColors.obsidianInk,
-        content: Text(message),
+            ? (palette.isMonochrome ? palette.errorBg : LexiconColors.errorCrimson)
+            : (palette.isMonochrome
+                  ? const Color(0xFFF5F5F7)
+                  : LexiconColors.obsidianInk),
+        content: Text(
+          message,
+          style: TextStyle(
+            color: isError
+                ? (palette.isMonochrome ? palette.errorFg : Colors.white)
+                : (palette.isMonochrome
+                      ? const Color(0xFF0D0D0F)
+                      : LexiconColors.canvasParchment),
+          ),
+        ),
       ),
     );
   }
@@ -329,12 +341,13 @@ class _GameLabScreenState extends State<GameLabScreen> {
   }
 
   Widget _buildHeader({required bool isWide}) {
+    final palette = context.palette;
     return Container(
       padding: EdgeInsets.all(isWide ? 24 : 18),
       decoration: BoxDecoration(
-        color: LexiconColors.paperElevated,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: LexiconColors.hairlineRule),
+        border: Border.all(color: palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -344,7 +357,9 @@ class _GameLabScreenState extends State<GameLabScreen> {
             style: LexiconTheme.monoStyle(
               fontSize: 10.5,
               fontWeight: FontWeight.w700,
-              color: LexiconColors.cobalt,
+              color: palette.isMonochrome
+                  ? palette.mutedInk
+                  : LexiconColors.cobalt,
               letterSpacing: 0.7,
             ),
           ),
@@ -360,6 +375,7 @@ class _GameLabScreenState extends State<GameLabScreen> {
                 style: LexiconTheme.serifStyle(
                   fontSize: isWide ? 32 : 26,
                   fontWeight: FontWeight.w600,
+                  color: palette.headingInk,
                 ),
               ),
               SingleChildScrollView(
@@ -424,6 +440,7 @@ class _GameLabScreenState extends State<GameLabScreen> {
   }
 
   Widget _buildDifficultyAndStatsBar({required bool isWide}) {
+    final palette = context.palette;
     final isAuthenticated = widget.repository.isAuthenticated;
     final stats = _serverStats;
     final total = isAuthenticated ? (stats?.totalAttempts ?? 0) : _guestTotal;
@@ -441,9 +458,9 @@ class _GameLabScreenState extends State<GameLabScreen> {
     return Container(
       padding: EdgeInsets.all(isWide ? 20 : 16),
       decoration: BoxDecoration(
-        color: LexiconColors.paperElevated,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: LexiconColors.hairlineRule),
+        border: Border.all(color: palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -464,7 +481,7 @@ class _GameLabScreenState extends State<GameLabScreen> {
                     style: LexiconTheme.monoStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: LexiconColors.slateInk,
+                      color: palette.mutedInk,
                     ),
                   ),
                   for (final diff in _difficulties)
@@ -485,10 +502,12 @@ class _GameLabScreenState extends State<GameLabScreen> {
               ),
               if (!isAuthenticated)
                 ActionChip(
-                  avatar: const Icon(
+                  avatar: Icon(
                     Icons.login_rounded,
                     size: 16,
-                    color: LexiconColors.cobalt,
+                    color: palette.isMonochrome
+                        ? palette.headingInk
+                        : LexiconColors.cobalt,
                   ),
                   label: const Text('Sign in to save stats'),
                   onPressed: () => showAuthDialog(
@@ -501,7 +520,7 @@ class _GameLabScreenState extends State<GameLabScreen> {
             ],
           ),
           const SizedBox(height: 14),
-          const Divider(color: LexiconColors.softDivider, height: 1),
+          Divider(color: palette.divider, height: 1),
           const SizedBox(height: 14),
           Wrap(
             spacing: 12,
@@ -510,22 +529,24 @@ class _GameLabScreenState extends State<GameLabScreen> {
               _StatPill(
                 label: 'SCORE',
                 value: '$correct / $total',
-                accent: LexiconColors.obsidianInk,
+                accent: palette.headingInk,
               ),
               _StatPill(
                 label: 'ACCURACY',
                 value: '$accuracy%',
-                accent: LexiconColors.emeraldSage,
+                accent: palette.successFg,
               ),
               _StatPill(
                 label: 'STREAK',
                 value: '$streak',
-                accent: LexiconColors.vermilion,
+                accent: palette.sparkle,
               ),
               _StatPill(
                 label: 'BEST STREAK',
                 value: '$best',
-                accent: LexiconColors.cobalt,
+                accent: palette.isMonochrome
+                    ? palette.bodyInk
+                    : LexiconColors.cobalt,
               ),
             ],
           ),
@@ -538,6 +559,7 @@ class _GameLabScreenState extends State<GameLabScreen> {
     UpgradeChallengeView challenge, {
     required bool isWide,
   }) {
+    final palette = context.palette;
     final result = _submissionResult;
     final animDuration = _animationsDisabled
         ? Duration.zero
@@ -547,14 +569,14 @@ class _GameLabScreenState extends State<GameLabScreen> {
       duration: animDuration,
       padding: EdgeInsets.all(isWide ? 26 : 18),
       decoration: BoxDecoration(
-        color: LexiconColors.paperElevated,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: result == null
-              ? LexiconColors.hairlineRule
+              ? palette.border
               : result.isCorrect
-              ? LexiconColors.emeraldSage.withValues(alpha: 0.6)
-              : LexiconColors.errorCrimson.withValues(alpha: 0.55),
+              ? palette.successFg.withValues(alpha: 0.65)
+              : palette.errorFg.withValues(alpha: 0.6),
           width: result == null ? 1 : 1.5,
         ),
       ),
@@ -572,16 +594,16 @@ class _GameLabScreenState extends State<GameLabScreen> {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: LexiconColors.buttercream,
+                  color: palette.highlightBg,
                   borderRadius: BorderRadius.circular(100),
-                  border: Border.all(color: LexiconColors.buttercreamBorder),
+                  border: Border.all(color: palette.highlightBorder),
                 ),
                 child: Text(
                   'REPLACE BASIC WORD: “${challenge.basicWord.toUpperCase()}”',
                   style: LexiconTheme.monoStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color: LexiconColors.obsidianInk,
+                    color: palette.highlightFg,
                   ),
                 ),
               ),
@@ -591,16 +613,16 @@ class _GameLabScreenState extends State<GameLabScreen> {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: LexiconColors.canvasParchment,
+                  color: palette.chipSurface,
                   borderRadius: BorderRadius.circular(100),
-                  border: Border.all(color: LexiconColors.hairlineRule),
+                  border: Border.all(color: palette.border),
                 ),
                 child: Text(
                   challenge.difficulty.toUpperCase(),
                   style: LexiconTheme.monoStyle(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w600,
-                    color: LexiconColors.slateInk,
+                    color: palette.mutedInk,
                   ),
                 ),
               ),
@@ -613,6 +635,7 @@ class _GameLabScreenState extends State<GameLabScreen> {
               fontSize: isWide ? 24 : 20,
               fontWeight: FontWeight.w500,
               height: 1.4,
+              color: palette.headingInk,
             ),
           ),
           const SizedBox(height: 20),
@@ -659,15 +682,14 @@ class _GameLabScreenState extends State<GameLabScreen> {
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
                         color: result.isCorrect
-                            ? LexiconColors.successBg
-                            : LexiconColors.errorBg,
+                            ? palette.successBg
+                            : palette.errorBg,
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
-                          color: result.isCorrect
-                              ? LexiconColors.emeraldSage.withValues(alpha: 0.45)
-                              : LexiconColors.vermilion.withValues(
-                                  alpha: 0.55,
-                                ),
+                          color: (result.isCorrect
+                                  ? palette.successFg
+                                  : palette.errorFg)
+                              .withValues(alpha: 0.45),
                         ),
                       ),
                       child: Column(
@@ -680,8 +702,8 @@ class _GameLabScreenState extends State<GameLabScreen> {
                                     ? Icons.check_circle_rounded
                                     : Icons.cancel_rounded,
                                 color: result.isCorrect
-                                    ? LexiconColors.emeraldSage
-                                    : LexiconColors.errorCrimson,
+                                    ? palette.successFg
+                                    : palette.errorFg,
                               ),
                               const SizedBox(width: 8),
                               Expanded(
@@ -692,6 +714,7 @@ class _GameLabScreenState extends State<GameLabScreen> {
                                   style: LexiconTheme.sansStyle(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w700,
+                                    color: palette.headingInk,
                                   ),
                                 ),
                               ),
@@ -702,7 +725,7 @@ class _GameLabScreenState extends State<GameLabScreen> {
                             result.explanation,
                             style: LexiconTheme.sansStyle(
                               fontSize: 14,
-                              color: LexiconColors.obsidianInk,
+                              color: palette.bodyInk,
                               height: 1.45,
                             ),
                           ),
@@ -730,13 +753,16 @@ class _GameLabScreenState extends State<GameLabScreen> {
     required bool isWide,
   }) {
     if (pack.isEmpty) return const SizedBox.shrink();
+    final palette = context.palette;
 
     return Container(
       padding: EdgeInsets.all(isWide ? 24 : 18),
       decoration: BoxDecoration(
-        color: LexiconColors.warmSand.withValues(alpha: 0.42),
+        color: palette.chipSurface.withValues(
+          alpha: palette.isMonochrome ? 0.55 : 0.42,
+        ),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: LexiconColors.hairlineRule),
+        border: Border.all(color: palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -746,7 +772,9 @@ class _GameLabScreenState extends State<GameLabScreen> {
             style: LexiconTheme.monoStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
-              color: LexiconColors.cobalt,
+              color: palette.isMonochrome
+                  ? palette.mutedInk
+                  : LexiconColors.cobalt,
               letterSpacing: 0.7,
             ),
           ),
@@ -755,7 +783,7 @@ class _GameLabScreenState extends State<GameLabScreen> {
             'Sharper alternatives with Hindi nuance — open in Explore or save directly.',
             style: LexiconTheme.sansStyle(
               fontSize: 13.5,
-              color: LexiconColors.slateInk,
+              color: palette.mutedInk,
             ),
           ),
           const SizedBox(height: 14),
@@ -782,15 +810,16 @@ class _GameLabScreenState extends State<GameLabScreen> {
   }
 
   Widget _buildCheatSheetBody({required bool isWide}) {
+    final palette = context.palette;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Container(
           padding: EdgeInsets.all(isWide ? 20 : 16),
           decoration: BoxDecoration(
-            color: LexiconColors.paperElevated,
+            color: palette.surface,
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: LexiconColors.hairlineRule),
+            border: Border.all(color: palette.border),
           ),
           child: Wrap(
             spacing: 8,
@@ -802,7 +831,7 @@ class _GameLabScreenState extends State<GameLabScreen> {
                 style: LexiconTheme.monoStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
-                  color: LexiconColors.slateInk,
+                  color: palette.mutedInk,
                 ),
               ),
               for (final option in const <({String value, String label})>[
@@ -868,12 +897,13 @@ class _StatPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: LexiconColors.paperElevated,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: LexiconColors.hairlineRule),
+        border: Border.all(color: palette.border),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -883,7 +913,7 @@ class _StatPill extends StatelessWidget {
             style: LexiconTheme.monoStyle(
               fontSize: 10.5,
               fontWeight: FontWeight.w600,
-              color: LexiconColors.slateInk,
+              color: palette.mutedInk,
             ),
           ),
           Text(
@@ -930,32 +960,29 @@ class _QuizOptionButtonState extends State<_QuizOptionButton> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final letter = String.fromCharCode(65 + widget.index);
 
-    Color bg = _hovered
-        ? LexiconColors.warmSand
-        : LexiconColors.paperElevated;
-    Color border = _hovered
-        ? LexiconColors.cobalt
-        : LexiconColors.hairlineRule;
-    Color badgeColor = LexiconColors.warmSand;
-    Color badgeText = LexiconColors.obsidianInk;
+    Color bg = _hovered ? palette.chipSurface : palette.surface;
+    Color border = _hovered ? palette.accent : palette.border;
+    Color badgeColor = palette.chipSurface;
+    Color badgeText = palette.headingInk;
 
     if (widget.isSubmitted) {
       if (widget.isCorrectOption) {
-        bg = LexiconColors.successBg;
-        border = LexiconColors.emeraldSage;
-        badgeColor = LexiconColors.emeraldSage;
-        badgeText = LexiconColors.paperElevated;
+        bg = palette.successBg;
+        border = palette.successFg;
+        badgeColor = palette.successFg;
+        badgeText = palette.isMonochrome ? const Color(0xFF0D0D0F) : Colors.white;
       } else if (widget.isSelected) {
-        bg = LexiconColors.errorBg;
-        border = LexiconColors.vermilion;
-        badgeColor = LexiconColors.errorCrimson;
-        badgeText = LexiconColors.paperElevated;
+        bg = palette.errorBg;
+        border = palette.errorFg;
+        badgeColor = palette.errorFg;
+        badgeText = palette.isMonochrome ? const Color(0xFF0D0D0F) : Colors.white;
       }
     } else if (widget.isSelected) {
-      bg = LexiconColors.audioActiveBg;
-      border = LexiconColors.cobalt;
+      bg = palette.audioActiveBg;
+      border = palette.accent;
     }
 
     return MouseRegion(
@@ -1001,6 +1028,7 @@ class _QuizOptionButtonState extends State<_QuizOptionButton> {
                     style: LexiconTheme.sansStyle(
                       fontSize: 15.5,
                       fontWeight: FontWeight.w700,
+                      color: palette.headingInk,
                     ),
                   ),
                 ),
@@ -1030,12 +1058,13 @@ class _PowerWordCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: LexiconColors.paperElevated,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: LexiconColors.hairlineRule),
+        border: Border.all(color: palette.border),
       ),
       child: Wrap(
         spacing: 12,
@@ -1058,6 +1087,7 @@ class _PowerWordCard extends StatelessWidget {
                       style: LexiconTheme.serifStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w600,
+                        color: palette.headingInk,
                       ),
                     ),
                     Text(
@@ -1065,7 +1095,9 @@ class _PowerWordCard extends StatelessWidget {
                       style: LexiconTheme.sansStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
-                        color: LexiconColors.cobalt,
+                        color: palette.isMonochrome
+                            ? palette.headingInk
+                            : LexiconColors.cobalt,
                       ),
                     ),
                     if (item.hindiTransliteration.trim().isNotEmpty)
@@ -1073,7 +1105,7 @@ class _PowerWordCard extends StatelessWidget {
                         '(${item.hindiTransliteration})',
                         style: LexiconTheme.monoStyle(
                           fontSize: 11.5,
-                          color: LexiconColors.slateInk,
+                          color: palette.mutedInk,
                         ),
                       ),
                   ],
@@ -1083,7 +1115,7 @@ class _PowerWordCard extends StatelessWidget {
                   item.shortMeaning,
                   style: LexiconTheme.sansStyle(
                     fontSize: 13.5,
-                    color: LexiconColors.slateInk,
+                    color: palette.mutedInk,
                   ),
                 ),
               ],
@@ -1141,12 +1173,13 @@ class _CheatSheetCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: LexiconColors.paperElevated,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: LexiconColors.hairlineRule),
+        border: Border.all(color: palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1161,21 +1194,22 @@ class _CheatSheetCard extends StatelessWidget {
                 style: LexiconTheme.serifStyle(
                   fontSize: 21,
                   fontWeight: FontWeight.w600,
+                  color: palette.headingInk,
                 ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
-                  color: LexiconColors.buttercream,
+                  color: palette.highlightBg,
                   borderRadius: BorderRadius.circular(100),
-                  border: Border.all(color: LexiconColors.buttercreamBorder),
+                  border: Border.all(color: palette.highlightBorder),
                 ),
                 child: Text(
                   entry.difficulty.toUpperCase(),
                   style: LexiconTheme.monoStyle(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w700,
-                    color: LexiconColors.obsidianInk,
+                    color: palette.highlightFg,
                   ),
                 ),
               ),

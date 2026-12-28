@@ -583,6 +583,7 @@ class _AuthPanelState extends State<AuthPanel> {
   }
 
   Widget _buildDemoActiveSummary(BuildContext context) {
+    final palette = context.palette;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -592,13 +593,13 @@ class _AuthPanelState extends State<AuthPanel> {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: LexiconColors.buttercream,
+                color: palette.highlightBg,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: LexiconColors.buttercreamBorder),
+                border: Border.all(color: palette.highlightBorder),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.auto_awesome_rounded,
-                color: LexiconColors.vermilion,
+                color: palette.sparkle,
                 size: 22,
               ),
             ),
@@ -612,14 +613,14 @@ class _AuthPanelState extends State<AuthPanel> {
                     style: LexiconTheme.serifStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w600,
-                      color: LexiconColors.obsidianInk,
+                      color: palette.headingInk,
                     ),
                   ),
                   Text(
                     'Temporary preview data — never alters real accounts.',
                     style: LexiconTheme.sansStyle(
                       fontSize: 12.5,
-                      color: LexiconColors.bodyInk,
+                      color: palette.bodyInk,
                     ),
                   ),
                 ],
@@ -663,6 +664,7 @@ class _AuthPanelState extends State<AuthPanel> {
   }
 
   Widget _buildSignedInSummary(BuildContext context) {
+    final palette = context.palette;
     final email = widget.repository.currentUserEmail;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -673,12 +675,12 @@ class _AuthPanelState extends State<AuthPanel> {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: LexiconColors.successBg,
+                color: palette.successBg,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.verified_user_rounded,
-                color: LexiconColors.emeraldSage,
+                color: palette.successFg,
                 size: 22,
               ),
             ),
@@ -692,6 +694,7 @@ class _AuthPanelState extends State<AuthPanel> {
                     style: LexiconTheme.serifStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w600,
+                      color: palette.headingInk,
                     ),
                   ),
                   if (email != null && email.isNotEmpty)
@@ -699,7 +702,7 @@ class _AuthPanelState extends State<AuthPanel> {
                       email,
                       style: LexiconTheme.monoStyle(
                         fontSize: 12.5,
-                        color: LexiconColors.slateInk,
+                        color: palette.mutedInk,
                       ),
                     ),
                 ],
@@ -732,7 +735,8 @@ class _AuthPanelState extends State<AuthPanel> {
               key: const ValueKey<String>('auth_sign_out_button'),
               onPressed: _isBusy ? null : _handleSignOut,
               style: FilledButton.styleFrom(
-                backgroundColor: LexiconColors.obsidianInk,
+                backgroundColor: palette.headingInk,
+                foregroundColor: palette.surface,
               ),
               icon: const Icon(Icons.logout_rounded, size: 18),
               label: Text(_isBusy ? 'Signing out…' : 'Sign Out'),
@@ -763,6 +767,7 @@ class _AuthPanelState extends State<AuthPanel> {
             'Verify your email with an 8-character code to set a new password.',
         };
 
+    final palette = context.palette;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -775,7 +780,9 @@ class _AuthPanelState extends State<AuthPanel> {
                 style: LexiconTheme.monoStyle(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w700,
-                  color: LexiconColors.cobalt,
+                  color: palette.isMonochrome
+                      ? palette.mutedInk
+                      : LexiconColors.cobalt,
                   letterSpacing: 0.7,
                 ),
               ),
@@ -785,7 +792,7 @@ class _AuthPanelState extends State<AuthPanel> {
                 style: LexiconTheme.serifStyle(
                   fontSize: 25,
                   fontWeight: FontWeight.w600,
-                  color: LexiconColors.obsidianInk,
+                  color: palette.headingInk,
                 ),
               ),
               const SizedBox(height: 6),
@@ -793,7 +800,7 @@ class _AuthPanelState extends State<AuthPanel> {
                 subtitle,
                 style: LexiconTheme.sansStyle(
                   fontSize: 13.5,
-                  color: LexiconColors.slateInk,
+                  color: palette.mutedInk,
                   height: 1.45,
                 ),
               ),
@@ -804,9 +811,9 @@ class _AuthPanelState extends State<AuthPanel> {
           IconButton(
             tooltip: 'Close',
             onPressed: _isBusy ? null : widget.onCancel,
-            icon: const Icon(
+            icon: Icon(
               Icons.close_rounded,
-              color: LexiconColors.slateInk,
+              color: palette.mutedInk,
             ),
           ),
       ],
@@ -1242,11 +1249,10 @@ class _AuthPanelState extends State<AuthPanel> {
 class _OrDivider extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Row(
       children: <Widget>[
-        const Expanded(
-          child: Divider(color: LexiconColors.softDivider, height: 1),
-        ),
+        Expanded(child: Divider(color: palette.divider, height: 1)),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Text(
@@ -1254,14 +1260,12 @@ class _OrDivider extends StatelessWidget {
             style: LexiconTheme.monoStyle(
               fontSize: 10.5,
               fontWeight: FontWeight.w700,
-              color: LexiconColors.slateInk,
+              color: palette.mutedInk,
               letterSpacing: 0.8,
             ),
           ),
         ),
-        const Expanded(
-          child: Divider(color: LexiconColors.softDivider, height: 1),
-        ),
+        Expanded(child: Divider(color: palette.divider, height: 1)),
       ],
     );
   }
@@ -1274,22 +1278,23 @@ class _DemoModeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: LexiconColors.buttercream,
+        color: palette.highlightBg,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: LexiconColors.buttercreamBorder),
+        border: Border.all(color: palette.highlightBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           Row(
             children: <Widget>[
-              const Icon(
+              Icon(
                 Icons.auto_awesome_rounded,
                 size: 14,
-                color: LexiconColors.vermilion,
+                color: palette.sparkle,
               ),
               const SizedBox(width: 6),
               Expanded(
@@ -1298,7 +1303,7 @@ class _DemoModeCard extends StatelessWidget {
                   style: LexiconTheme.monoStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
-                    color: LexiconColors.obsidianInk,
+                    color: palette.highlightFg,
                     letterSpacing: 0.6,
                   ),
                 ),
@@ -1311,7 +1316,7 @@ class _DemoModeCard extends StatelessWidget {
             'interactive preview with sample saved words and history — no email needed.',
             style: LexiconTheme.sansStyle(
               fontSize: 12.8,
-              color: LexiconColors.wotdBodyInk,
+              color: palette.highlightBodyFg,
               height: 1.45,
             ),
           ),
@@ -1320,8 +1325,8 @@ class _DemoModeCard extends StatelessWidget {
             key: const ValueKey<String>('auth_explore_demo_button'),
             onPressed: onStartDemo,
             style: FilledButton.styleFrom(
-              backgroundColor: LexiconColors.cobalt,
-              foregroundColor: LexiconColors.paperElevated,
+              backgroundColor: palette.accent,
+              foregroundColor: palette.onAccent,
             ),
             icon: const Icon(Icons.explore_rounded, size: 17),
             label: const Text('Explore Demo Mode'),
@@ -1332,7 +1337,7 @@ class _DemoModeCard extends StatelessWidget {
             textAlign: TextAlign.center,
             style: LexiconTheme.sansStyle(
               fontSize: 11,
-              color: LexiconColors.slateInk,
+              color: palette.mutedInk,
             ),
           ),
         ],
@@ -1354,13 +1359,14 @@ class _CodeSentHelperBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final target = email.isEmpty ? 'your email address' : email;
     return Container(
       padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
-        color: LexiconColors.buttercream,
+        color: palette.highlightBg,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: LexiconColors.buttercreamBorder),
+        border: Border.all(color: palette.highlightBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1370,7 +1376,7 @@ class _CodeSentHelperBanner extends StatelessWidget {
             style: LexiconTheme.sansStyle(
               fontSize: 12.5,
               fontWeight: FontWeight.w500,
-              color: LexiconColors.obsidianInk,
+              color: palette.highlightFg,
               height: 1.42,
             ),
           ),
@@ -1380,7 +1386,7 @@ class _CodeSentHelperBanner extends StatelessWidget {
               extraHint!,
               style: LexiconTheme.sansStyle(
                 fontSize: 11.8,
-                color: LexiconColors.wotdBodyInk,
+                color: palette.highlightBodyFg,
               ),
             ),
           ],
@@ -1390,7 +1396,9 @@ class _CodeSentHelperBanner extends StatelessWidget {
               'Local dev server: check your Serverpod terminal alert for the code.',
               style: LexiconTheme.monoStyle(
                 fontSize: 10.5,
-                color: LexiconColors.cobalt,
+                color: palette.isMonochrome
+                    ? palette.headingInk
+                    : LexiconColors.cobalt,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -1437,12 +1445,13 @@ class _ModeSegmentedRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: LexiconColors.softDivider,
+        color: palette.chipSurface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: LexiconColors.hairlineRule),
+        border: Border.all(color: palette.border),
       ),
       child: Row(
         children: <Widget>[
@@ -1490,6 +1499,7 @@ class _ModeTabButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -1499,12 +1509,14 @@ class _ModeTabButton extends StatelessWidget {
           duration: const Duration(milliseconds: 180),
           padding: const EdgeInsets.symmetric(vertical: 9),
           decoration: BoxDecoration(
-            color: selected ? LexiconColors.paperElevated : Colors.transparent,
+            color: selected ? palette.surface : Colors.transparent,
             borderRadius: BorderRadius.circular(9),
             boxShadow: selected
                 ? <BoxShadow>[
                     BoxShadow(
-                      color: LexiconColors.obsidianInk.withValues(alpha: 0.06),
+                      color: Colors.black.withValues(
+                        alpha: palette.isMonochrome ? 0.32 : 0.06,
+                      ),
                       blurRadius: 6,
                       offset: const Offset(0, 2),
                     ),
@@ -1517,7 +1529,11 @@ class _ModeTabButton extends StatelessWidget {
             style: LexiconTheme.sansStyle(
               fontSize: 13.5,
               fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-              color: selected ? LexiconColors.cobalt : LexiconColors.slateInk,
+              color: selected
+                  ? (palette.isMonochrome
+                        ? palette.headingInk
+                        : LexiconColors.cobalt)
+                  : palette.mutedInk,
             ),
           ),
         ),
@@ -1537,10 +1553,9 @@ class _NoticeBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = isError
-        ? LexiconColors.errorCrimson
-        : LexiconColors.emeraldSage;
-    final bg = isError ? LexiconColors.errorBg : LexiconColors.successBg;
+    final palette = context.palette;
+    final accent = isError ? palette.errorFg : palette.successFg;
+    final bg = isError ? palette.errorBg : palette.successBg;
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -1566,7 +1581,7 @@ class _NoticeBanner extends StatelessWidget {
               style: LexiconTheme.sansStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
-                color: LexiconColors.obsidianInk,
+                color: palette.headingInk,
                 height: 1.4,
               ),
             ),
@@ -1588,12 +1603,12 @@ class _BusyButtonContent extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: <Widget>[
-        const SizedBox(
+        SizedBox(
           width: 16,
           height: 16,
           child: CircularProgressIndicator(
             strokeWidth: 2,
-            color: LexiconColors.paperElevated,
+            color: context.palette.onAccent,
           ),
         ),
         const SizedBox(width: 10),

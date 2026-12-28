@@ -142,7 +142,8 @@ class _WordDetailViewState extends State<WordDetailView>
 
   Future<void> _handleAudioTap() async {
     final audioUrl = widget.details.entry.audioUrl?.trim() ?? '';
-    if (audioUrl.isEmpty) {
+    final word = widget.details.entry.displayWord.trim();
+    if (audioUrl.isEmpty && word.isEmpty) {
       setState(() {
         _isPlayingAudio = false;
         _audioUnavailable = true;
@@ -165,7 +166,10 @@ class _WordDetailViewState extends State<WordDetailView>
       _audioUnavailable = false;
     });
 
-    final started = await widget.pronunciationPlayer.play(audioUrl);
+    final started = await widget.pronunciationPlayer.play(
+      audioUrl,
+      word: word,
+    );
     if (!mounted) return;
 
     if (!started) {
@@ -174,6 +178,23 @@ class _WordDetailViewState extends State<WordDetailView>
         _isPlayingAudio = false;
         _audioUnavailable = true;
       });
+      final messenger = ScaffoldMessenger.maybeOf(context);
+      messenger?.hideCurrentSnackBar();
+      messenger?.showSnackBar(
+        SnackBar(
+          backgroundColor: context.palette.isMonochrome
+              ? context.palette.errorBg
+              : LexiconColors.errorCrimson,
+          content: Text(
+            'Could not play pronunciation audio in this browser.',
+            style: TextStyle(
+              color: context.palette.isMonochrome
+                  ? context.palette.errorFg
+                  : Colors.white,
+            ),
+          ),
+        ),
+      );
       return;
     }
 
@@ -286,19 +307,23 @@ class _MastheadBand extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final entry = details.entry;
-    final hasAudioUrl =
-        entry.audioUrl != null && entry.audioUrl!.trim().isNotEmpty;
+    final canListen =
+        (entry.audioUrl != null && entry.audioUrl!.trim().isNotEmpty) ||
+        entry.displayWord.trim().isNotEmpty;
     final isVerified = entry.verificationStatus == 'dictionary_and_ai';
 
     return Container(
       decoration: BoxDecoration(
-        color: LexiconColors.paperElevated,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: LexiconColors.hairlineRule),
+        border: Border.all(color: palette.border),
         boxShadow: <BoxShadow>[
           BoxShadow(
-            color: LexiconColors.obsidianInk.withValues(alpha: 0.035),
+            color: Colors.black.withValues(
+              alpha: palette.isMonochrome ? 0.32 : 0.035,
+            ),
             blurRadius: 18,
             offset: const Offset(0, 6),
           ),
@@ -311,13 +336,19 @@ class _MastheadBand extends StatelessWidget {
           children: <Widget>[
             Container(
               height: 4,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  colors: <Color>[
-                    LexiconColors.cobalt,
-                    LexiconColors.buttercreamActive,
-                    LexiconColors.vermilion,
-                  ],
+                  colors: palette.isMonochrome
+                      ? const <Color>[
+                          Color(0xFFFFFFFF),
+                          Color(0xFF71717A),
+                          Color(0xFF27272A),
+                        ]
+                      : const <Color>[
+                          LexiconColors.cobalt,
+                          LexiconColors.buttercreamActive,
+                          LexiconColors.vermilion,
+                        ],
                 ),
               ),
             ),
@@ -340,18 +371,16 @@ class _MastheadBand extends StatelessWidget {
                             vertical: 5,
                           ),
                           decoration: BoxDecoration(
-                            color: LexiconColors.canvasParchment,
+                            color: palette.chipSurface,
                             borderRadius: BorderRadius.circular(100),
-                            border: Border.all(
-                              color: LexiconColors.hairlineRule,
-                            ),
+                            border: Border.all(color: palette.border),
                           ),
                           child: Text(
                             'ARCHIVE HIT',
                             style: LexiconTheme.monoStyle(
                               fontSize: 10.5,
                               fontWeight: FontWeight.w600,
-                              color: LexiconColors.slateInk,
+                              color: palette.mutedInk,
                               letterSpacing: 0.5,
                             ),
                           ),
@@ -370,7 +399,7 @@ class _MastheadBand extends StatelessWidget {
                             fontWeight: FontWeight.w600,
                             height: 1.06,
                             letterSpacing: -0.9,
-                            color: LexiconColors.obsidianInk,
+                            color: palette.headingInk,
                           ),
                         ),
                       ),
@@ -408,25 +437,23 @@ class _MastheadBand extends StatelessWidget {
                             vertical: 8,
                           ),
                           decoration: BoxDecoration(
-                            color: LexiconColors.canvasParchment,
+                            color: palette.chipSurface,
                             borderRadius: BorderRadius.circular(10),
-                            border: Border.all(
-                              color: LexiconColors.hairlineRule,
-                            ),
+                            border: Border.all(color: palette.border),
                           ),
                           child: Text(
                             entry.ipa!.trim(),
                             style: LexiconTheme.monoStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w500,
-                              color: LexiconColors.obsidianInk,
+                              color: palette.headingInk,
                             ),
                           ),
                         ),
                       _PronunciationButton(
-                        hasAudioUrl: hasAudioUrl,
+                        canPlay: canListen,
                         isPlaying: isPlayingAudio,
-                        isUnavailable: audioUnavailable || !hasAudioUrl,
+                        isUnavailable: audioUnavailable || !canListen,
                         onTap: onAudioTap,
                       ),
                       if (!isWide && onToggleSave != null)
@@ -456,19 +483,22 @@ class _PosPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
       decoration: BoxDecoration(
-        color: LexiconColors.warmSand,
+        color: palette.chipSurface,
         borderRadius: BorderRadius.circular(100),
-        border: Border.all(color: LexiconColors.hairlineRule),
+        border: Border.all(color: palette.border),
       ),
       child: Text(
         pos.trim().toUpperCase(),
         style: LexiconTheme.monoStyle(
           fontSize: 11,
           fontWeight: FontWeight.w700,
-          color: LexiconColors.cobalt,
+          color: palette.isMonochrome
+              ? palette.headingInk
+              : LexiconColors.cobalt,
           letterSpacing: 0.7,
         ),
       ),
@@ -483,18 +513,13 @@ class _VerificationBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bgColor = isVerified
-        ? LexiconColors.successBg
-        : LexiconColors.buttercream;
+    final palette = context.palette;
+    final bgColor = isVerified ? palette.successBg : palette.highlightBg;
     final borderColor = isVerified
-        ? LexiconColors.emeraldSage.withValues(alpha: 0.35)
-        : LexiconColors.buttercreamBorder;
-    final textColor = isVerified
-        ? LexiconColors.emeraldSage
-        : LexiconColors.obsidianInk;
-    final iconColor = isVerified
-        ? LexiconColors.emeraldSage
-        : LexiconColors.vermilion;
+        ? palette.successFg.withValues(alpha: 0.35)
+        : palette.highlightBorder;
+    final textColor = isVerified ? palette.successFg : palette.highlightFg;
+    final iconColor = isVerified ? palette.successFg : palette.sparkle;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
@@ -528,46 +553,48 @@ class _VerificationBadge extends StatelessWidget {
 
 class _PronunciationButton extends StatelessWidget {
   const _PronunciationButton({
-    required this.hasAudioUrl,
+    required this.canPlay,
     required this.isPlaying,
     required this.isUnavailable,
     required this.onTap,
   });
 
-  final bool hasAudioUrl;
+  final bool canPlay;
   final bool isPlaying;
   final bool isUnavailable;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final effectiveUnavailable = !hasAudioUrl || isUnavailable;
+    final palette = context.palette;
+    final effectiveUnavailable = !canPlay || isUnavailable;
     final label = isPlaying
         ? 'Playing…'
         : effectiveUnavailable
         ? 'Audio unavailable'
         : 'Listen';
 
-    final bgColor = isPlaying
-        ? LexiconColors.audioActiveBg
-        : effectiveUnavailable
-        ? LexiconColors.canvasParchment
-        : LexiconColors.warmSand;
-    final borderColor = isPlaying
-        ? LexiconColors.cobalt
-        : LexiconColors.hairlineRule;
-    final fgColor = isPlaying
-        ? LexiconColors.cobalt
-        : effectiveUnavailable
-        ? LexiconColors.slateInk
+    final accentColor = palette.isMonochrome
+        ? palette.headingInk
         : LexiconColors.cobalt;
+    final bgColor = isPlaying
+        ? palette.audioActiveBg
+        : effectiveUnavailable
+        ? palette.canvas
+        : palette.chipSurface;
+    final borderColor = isPlaying ? accentColor : palette.border;
+    final fgColor = isPlaying
+        ? accentColor
+        : effectiveUnavailable
+        ? palette.mutedInk
+        : accentColor;
 
     return Material(
       color: Colors.transparent,
       child: InkWell(
         key: const ValueKey<String>('word_detail_audio_button'),
         borderRadius: BorderRadius.circular(100),
-        onTap: hasAudioUrl ? onTap : null,
+        onTap: canPlay ? onTap : null,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
           constraints: const BoxConstraints(minHeight: 40),
@@ -770,16 +797,23 @@ class _AnimatedBookmarkButtonState extends State<_AnimatedBookmarkButton>
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final isSaved = widget.isSaved;
     final bgColor = isSaved
-        ? LexiconColors.successBg
-        : LexiconColors.buttercreamActive;
+        ? palette.successBg
+        : (palette.isMonochrome
+              ? const Color(0xFFFFFFFF)
+              : LexiconColors.buttercreamActive);
     final borderColor = isSaved
-        ? LexiconColors.emeraldSage
-        : LexiconColors.cobalt;
+        ? palette.successFg
+        : (palette.isMonochrome
+              ? const Color(0xFFFFFFFF)
+              : LexiconColors.cobalt);
     final fgColor = isSaved
-        ? LexiconColors.emeraldSage
-        : LexiconColors.cobalt;
+        ? palette.successFg
+        : (palette.isMonochrome
+              ? const Color(0xFF0D0D0F)
+              : LexiconColors.cobalt);
 
     final interactionScale = _pressed
         ? 0.96
@@ -976,15 +1010,19 @@ class _BilingualCorePane extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final entry = details.entry;
     final savedNote = details.savedNote?.trim();
+    final noteAccent = palette.isMonochrome
+        ? palette.headingInk
+        : LexiconColors.cobalt;
 
     return Container(
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        color: LexiconColors.buttercream,
+        color: palette.highlightBg,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: LexiconColors.buttercreamBorder),
+        border: Border.all(color: palette.highlightBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -994,7 +1032,7 @@ class _BilingualCorePane extends StatelessWidget {
             style: LexiconTheme.monoStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
-              color: LexiconColors.obsidianInk.withValues(alpha: 0.78),
+              color: palette.highlightFg.withValues(alpha: 0.78),
               letterSpacing: 0.7,
             ),
           ),
@@ -1009,7 +1047,7 @@ class _BilingualCorePane extends StatelessWidget {
                 style: LexiconTheme.sansStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.w700,
-                  color: LexiconColors.obsidianInk,
+                  color: palette.highlightFg,
                   height: 1.25,
                 ),
               ),
@@ -1020,30 +1058,30 @@ class _BilingualCorePane extends StatelessWidget {
                     vertical: 5,
                   ),
                   decoration: BoxDecoration(
-                    color: LexiconColors.paperElevated,
+                    color: palette.surface,
                     borderRadius: BorderRadius.circular(100),
-                    border: Border.all(color: LexiconColors.buttercreamBorder),
+                    border: Border.all(color: palette.highlightBorder),
                   ),
                   child: Text(
                     entry.hindiTransliteration.trim(),
                     style: LexiconTheme.monoStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,
-                      color: LexiconColors.cobalt,
+                      color: noteAccent,
                     ),
                   ),
                 ),
             ],
           ),
           const SizedBox(height: 14),
-          const Divider(color: LexiconColors.buttercreamBorder, height: 1),
+          Divider(color: palette.highlightBorder, height: 1),
           const SizedBox(height: 14),
           Text(
             entry.simpleExplanation.trim(),
             style: LexiconTheme.sansStyle(
               fontSize: 16,
               fontWeight: FontWeight.w500,
-              color: LexiconColors.wotdBodyInk,
+              color: palette.highlightBodyFg,
               height: 1.6,
             ),
           ),
@@ -1052,13 +1090,10 @@ class _BilingualCorePane extends StatelessWidget {
             Container(
               padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
               decoration: BoxDecoration(
-                color: LexiconColors.paperElevated.withValues(alpha: 0.78),
+                color: palette.surface.withValues(alpha: 0.85),
                 borderRadius: BorderRadius.circular(10),
-                border: const Border(
-                  left: BorderSide(
-                    color: LexiconColors.cobalt,
-                    width: 3,
-                  ),
+                border: Border(
+                  left: BorderSide(color: noteAccent, width: 3),
                 ),
               ),
               child: Column(
@@ -1069,7 +1104,7 @@ class _BilingualCorePane extends StatelessWidget {
                     style: LexiconTheme.monoStyle(
                       fontSize: 10.5,
                       fontWeight: FontWeight.w700,
-                      color: LexiconColors.cobalt,
+                      color: noteAccent,
                       letterSpacing: 0.6,
                     ),
                   ),
@@ -1078,7 +1113,7 @@ class _BilingualCorePane extends StatelessWidget {
                     savedNote,
                     style: LexiconTheme.sansStyle(
                       fontSize: 14,
-                      color: LexiconColors.obsidianInk,
+                      color: palette.headingInk,
                       height: 1.45,
                     ),
                   ),
@@ -1099,33 +1134,40 @@ class _MarginaliaPane extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final notes = <({String label, String body, Color accent})>[
       if (entry.usageNote.trim().isNotEmpty)
         (
           label: 'USAGE CONTEXT',
           body: entry.usageNote.trim(),
-          accent: LexiconColors.cobalt,
+          accent: palette.isMonochrome
+              ? palette.headingInk
+              : LexiconColors.cobalt,
         ),
       if (entry.toneNote.trim().isNotEmpty)
         (
           label: 'TONE & REGISTER',
           body: entry.toneNote.trim(),
-          accent: LexiconColors.emeraldSage,
+          accent: palette.isMonochrome
+              ? const Color(0xFFD4D4D8)
+              : LexiconColors.emeraldSage,
         ),
       if (entry.confusedWordsNote.trim().isNotEmpty)
         (
           label: 'CONFUSED WORDS',
           body: entry.confusedWordsNote.trim(),
-          accent: LexiconColors.vermilion,
+          accent: palette.isMonochrome
+              ? const Color(0xFFA1A1AA)
+              : LexiconColors.vermilion,
         ),
     ];
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
       decoration: BoxDecoration(
-        color: LexiconColors.paperElevated,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: LexiconColors.hairlineRule),
+        border: Border.all(color: palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1182,7 +1224,7 @@ class _MarginaliaRuleItem extends StatelessWidget {
             body,
             style: LexiconTheme.sansStyle(
               fontSize: 14,
-              color: LexiconColors.obsidianInk,
+              color: context.palette.headingInk,
               height: 1.5,
             ),
           ),
@@ -1234,12 +1276,13 @@ class _MeaningGroupBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Container(
       padding: EdgeInsets.all(isWide ? 22 : 18),
       decoration: BoxDecoration(
-        color: LexiconColors.paperElevated,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: LexiconColors.hairlineRule),
+        border: Border.all(color: palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1247,7 +1290,7 @@ class _MeaningGroupBlock extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
-              color: LexiconColors.audioActiveBg,
+              color: palette.audioActiveBg,
               borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
@@ -1256,7 +1299,9 @@ class _MeaningGroupBlock extends StatelessWidget {
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
                 fontStyle: FontStyle.italic,
-                color: LexiconColors.cobalt,
+                color: palette.isMonochrome
+                    ? palette.headingInk
+                    : LexiconColors.cobalt,
               ),
             ),
           ),
@@ -1268,7 +1313,7 @@ class _MeaningGroupBlock extends StatelessWidget {
             ),
             if (i < group.definitions.length - 1) ...<Widget>[
               const SizedBox(height: 12),
-              const Divider(color: LexiconColors.softDivider, height: 1),
+              Divider(color: palette.divider, height: 1),
               const SizedBox(height: 12),
             ],
           ],
@@ -1289,6 +1334,7 @@ class _NumberedDefinitionRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final example = item.example?.trim();
 
     return Row(
@@ -1301,7 +1347,9 @@ class _NumberedDefinitionRow extends StatelessWidget {
             style: LexiconTheme.monoStyle(
               fontSize: 12.5,
               fontWeight: FontWeight.w700,
-              color: LexiconColors.cobalt,
+              color: palette.isMonochrome
+                  ? palette.mutedInk
+                  : LexiconColors.cobalt,
             ),
           ),
         ),
@@ -1315,7 +1363,7 @@ class _NumberedDefinitionRow extends StatelessWidget {
                 style: LexiconTheme.sansStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w500,
-                  color: LexiconColors.obsidianInk,
+                  color: palette.headingInk,
                   height: 1.5,
                 ),
               ),
@@ -1323,12 +1371,9 @@ class _NumberedDefinitionRow extends StatelessWidget {
                 const SizedBox(height: 7),
                 Container(
                   padding: const EdgeInsets.only(left: 10),
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     border: Border(
-                      left: BorderSide(
-                        color: LexiconColors.hairlineRule,
-                        width: 2,
-                      ),
+                      left: BorderSide(color: palette.border, width: 2),
                     ),
                   ),
                   child: Text(
@@ -1336,7 +1381,7 @@ class _NumberedDefinitionRow extends StatelessWidget {
                     style: LexiconTheme.sansStyle(
                       fontSize: 13.5,
                       fontStyle: FontStyle.italic,
-                      color: LexiconColors.slateInk,
+                      color: palette.mutedInk,
                       height: 1.45,
                     ),
                   ),
@@ -1361,6 +1406,8 @@ class _LexicalNetworkSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+    final mono = palette.isMonochrome;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -1372,8 +1419,8 @@ class _LexicalNetworkSection extends StatelessWidget {
         if (details.synonyms.isNotEmpty) ...<Widget>[
           _RelationGroup(
             title: 'Synonyms',
-            accentColor: LexiconColors.cobalt,
-            chipFill: LexiconColors.warmSand,
+            accentColor: mono ? palette.headingInk : LexiconColors.cobalt,
+            chipFill: palette.chipSurface,
             relations: details.synonyms,
             onTapWord: onLookupRelatedWord,
           ),
@@ -1382,8 +1429,10 @@ class _LexicalNetworkSection extends StatelessWidget {
         if (details.antonyms.isNotEmpty) ...<Widget>[
           _RelationGroup(
             title: 'Antonyms',
-            accentColor: LexiconColors.errorCrimson,
-            chipFill: LexiconColors.errorBg.withValues(alpha: 0.65),
+            accentColor: palette.errorFg,
+            chipFill: mono
+                ? palette.errorBg
+                : LexiconColors.errorBg.withValues(alpha: 0.65),
             relations: details.antonyms,
             onTapWord: onLookupRelatedWord,
           ),
@@ -1392,8 +1441,8 @@ class _LexicalNetworkSection extends StatelessWidget {
         if (details.easierAlternatives.isNotEmpty) ...<Widget>[
           _RelationGroup(
             title: 'Easier Alternatives',
-            accentColor: LexiconColors.obsidianInk,
-            chipFill: LexiconColors.buttercream,
+            accentColor: palette.highlightFg,
+            chipFill: palette.highlightBg,
             relations: details.easierAlternatives,
             onTapWord: onLookupRelatedWord,
           ),
@@ -1402,8 +1451,8 @@ class _LexicalNetworkSection extends StatelessWidget {
         if (details.relatedWords.isNotEmpty)
           _RelationGroup(
             title: 'Related Words',
-            accentColor: LexiconColors.cobalt,
-            chipFill: LexiconColors.audioActiveBg,
+            accentColor: mono ? palette.bodyInk : LexiconColors.cobalt,
+            chipFill: palette.audioActiveBg,
             relations: details.relatedWords,
             showRelationshipTag: true,
             onTapWord: onLookupRelatedWord,
@@ -1432,12 +1481,13 @@ class _RelationGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: LexiconColors.paperElevated,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: LexiconColors.hairlineRule),
+        border: Border.all(color: palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1535,7 +1585,7 @@ class _InteractiveRelationChip extends StatelessWidget {
                       style: LexiconTheme.sansStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w700,
-                        color: LexiconColors.obsidianInk,
+                        color: context.palette.headingInk,
                       ),
                     ),
                     if (showRelationshipTag &&
@@ -1548,7 +1598,7 @@ class _InteractiveRelationChip extends StatelessWidget {
                           vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: LexiconColors.paperElevated.withValues(
+                          color: context.palette.surface.withValues(
                             alpha: 0.85,
                           ),
                           borderRadius: BorderRadius.circular(6),
@@ -1575,7 +1625,7 @@ class _InteractiveRelationChip extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: LexiconTheme.sansStyle(
                         fontSize: 12,
-                        color: LexiconColors.slateInk,
+                        color: context.palette.mutedInk,
                         height: 1.3,
                       ),
                     ),
@@ -1601,6 +1651,7 @@ class _ContextualExamplesSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -1612,9 +1663,9 @@ class _ContextualExamplesSection extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: LexiconColors.paperElevated,
+            color: palette.surface,
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: LexiconColors.hairlineRule),
+            border: Border.all(color: palette.border),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1629,7 +1680,7 @@ class _ContextualExamplesSection extends StatelessWidget {
                         vertical: 3,
                       ),
                       decoration: BoxDecoration(
-                        color: LexiconColors.audioActiveBg,
+                        color: palette.audioActiveBg,
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
@@ -1637,7 +1688,9 @@ class _ContextualExamplesSection extends StatelessWidget {
                         style: LexiconTheme.monoStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w700,
-                          color: LexiconColors.cobalt,
+                          color: palette.isMonochrome
+                              ? palette.headingInk
+                              : LexiconColors.cobalt,
                         ),
                       ),
                     ),
@@ -1648,7 +1701,7 @@ class _ContextualExamplesSection extends StatelessWidget {
                         style: LexiconTheme.serifStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w400,
-                          color: LexiconColors.obsidianInk,
+                          color: palette.headingInk,
                           height: 1.55,
                         ),
                       ),
@@ -1657,7 +1710,7 @@ class _ContextualExamplesSection extends StatelessWidget {
                 ),
                 if (i < examples.length - 1) ...<Widget>[
                   const SizedBox(height: 14),
-                  const Divider(color: LexiconColors.softDivider, height: 1),
+                  Divider(color: palette.divider, height: 1),
                   const SizedBox(height: 14),
                 ],
               ],
@@ -1680,6 +1733,7 @@ class _SectionHeading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -1688,7 +1742,9 @@ class _SectionHeading extends StatelessWidget {
           style: LexiconTheme.monoStyle(
             fontSize: 11,
             fontWeight: FontWeight.w700,
-            color: LexiconColors.cobalt,
+            color: palette.isMonochrome
+                ? palette.mutedInk
+                : LexiconColors.cobalt,
             letterSpacing: 0.8,
           ),
         ),
@@ -1698,7 +1754,7 @@ class _SectionHeading extends StatelessWidget {
           style: LexiconTheme.serifStyle(
             fontSize: 22,
             fontWeight: FontWeight.w600,
-            color: LexiconColors.obsidianInk,
+            color: palette.headingInk,
           ),
         ),
       ],
@@ -1748,12 +1804,13 @@ class _WordDetailSkeletonState extends State<WordDetailSkeleton>
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, _) {
         final pulseColor = Color.lerp(
-          LexiconColors.skeletonBase,
-          LexiconColors.skeletonHighlight,
+          palette.skeletonBase,
+          palette.skeletonHighlight,
           _controller.value,
         )!;
 
@@ -1763,9 +1820,9 @@ class _WordDetailSkeletonState extends State<WordDetailSkeleton>
             Container(
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
-                color: LexiconColors.paperElevated,
+                color: palette.surface,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: LexiconColors.hairlineRule),
+                border: Border.all(color: palette.border),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1794,9 +1851,9 @@ class _WordDetailSkeletonState extends State<WordDetailSkeleton>
             Container(
               padding: const EdgeInsets.all(22),
               decoration: BoxDecoration(
-                color: LexiconColors.paperElevated,
+                color: palette.surface,
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: LexiconColors.hairlineRule),
+                border: Border.all(color: palette.border),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1863,14 +1920,15 @@ class WordErrorCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Container(
       key: const ValueKey<String>('word_error_card'),
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        color: LexiconColors.paperElevated,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: LexiconColors.errorCrimson.withValues(alpha: 0.35),
+          color: palette.errorFg.withValues(alpha: 0.35),
         ),
       ),
       child: Row(
@@ -1879,12 +1937,12 @@ class WordErrorCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: LexiconColors.errorBg,
+              color: palette.errorBg,
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.error_outline_rounded,
-              color: LexiconColors.vermilion,
+              color: palette.errorFg,
               size: 22,
             ),
           ),
@@ -1898,7 +1956,7 @@ class WordErrorCard extends StatelessWidget {
                   style: LexiconTheme.serifStyle(
                     fontSize: 19,
                     fontWeight: FontWeight.w600,
-                    color: LexiconColors.obsidianInk,
+                    color: palette.headingInk,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -1906,7 +1964,7 @@ class WordErrorCard extends StatelessWidget {
                   message,
                   style: LexiconTheme.sansStyle(
                     fontSize: 14.5,
-                    color: LexiconColors.slateInk,
+                    color: palette.mutedInk,
                     height: 1.5,
                   ),
                 ),

@@ -1,0 +1,9 @@
+class: ActivityCalendarDay
+fields:
+  dateKey: String
+  savedCount: int
+  searchedCount: int
+  discoveryCount: int
+  gameCount: int
+  totalCount: int
+  savedWords: List<CalendarSavedWord>

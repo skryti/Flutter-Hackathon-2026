@@ -13,6 +13,8 @@
 import 'dart:async' as _ida;
 import 'package:hello_serverpod_client/src/protocol/ideas/idea.dart'
     as _iygbz4re;
+import 'package:hello_serverpod_client/src/protocol/vocabulary/activity_calendar_day.dart'
+    as _i9gjpsno;
 import 'package:hello_serverpod_client/src/protocol/vocabulary/book.dart'
     as _i3eysqik;
 import 'package:hello_serverpod_client/src/protocol/vocabulary/book_word.dart'
@@ -530,6 +532,24 @@ class EndpointCollection extends _isc.EndpointRef {
     'collection',
     'clearSearchHistory',
     {},
+  );
+
+  /// Returns per-day aggregated activity for the GitHub-style Calendar heatmap,
+  /// scoped strictly to the authenticated caller.
+  ///
+  /// [totalCount] counts all real user events (saved words, searches, discovery
+  /// actions, and quiz attempts). [savedWords] strictly contains ONLY words
+  /// saved into Collection on each local date.
+  _ida.Future<List<_i9gjpsno.ActivityCalendarDay>> getActivityCalendar({
+    int? year,
+    required int tzOffsetMinutes,
+  }) => caller.callServerEndpoint<List<_i9gjpsno.ActivityCalendarDay>>(
+    'collection',
+    'getActivityCalendar',
+    {
+      'year': year,
+      'tzOffsetMinutes': tzOffsetMinutes,
+    },
   );
 }
 

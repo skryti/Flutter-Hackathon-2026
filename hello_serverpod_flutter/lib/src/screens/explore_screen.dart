@@ -7,6 +7,7 @@ import '../core/app_constants.dart';
 import '../core/pronunciation_player.dart';
 import '../data/vocabulary_repository.dart';
 import '../theme/lexicon_theme.dart';
+import '../theme/lexicon_theme_controller.dart';
 import '../widgets/auth_sheet.dart';
 import '../widgets/lexicon_hero.dart';
 import '../widgets/word_detail_view.dart';
@@ -21,6 +22,7 @@ class ExploreScreen extends StatefulWidget {
     super.key,
     required this.repository,
     required this.pronunciationPlayer,
+    this.themeController,
     this.pendingWord,
     this.pendingRecordHistory = true,
     this.onPendingWordConsumed,
@@ -29,6 +31,7 @@ class ExploreScreen extends StatefulWidget {
 
   final VocabularyRepository repository;
   final PronunciationPlayer pronunciationPlayer;
+  final LexiconThemeController? themeController;
   final String? pendingWord;
   final bool pendingRecordHistory;
   final VoidCallback? onPendingWordConsumed;
@@ -330,13 +333,25 @@ class _ExploreScreenState extends State<ExploreScreen> {
   void _showSnack(String message, {bool isError = false}) {
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (messenger == null) return;
+    final palette = context.palette;
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
       SnackBar(
         backgroundColor: isError
-            ? LexiconColors.errorCrimson
-            : LexiconColors.obsidianInk,
-        content: Text(message),
+            ? (palette.isMonochrome ? palette.errorBg : LexiconColors.errorCrimson)
+            : (palette.isMonochrome
+                  ? const Color(0xFFF5F5F7)
+                  : LexiconColors.obsidianInk),
+        content: Text(
+          message,
+          style: TextStyle(
+            color: isError
+                ? (palette.isMonochrome ? palette.errorFg : Colors.white)
+                : (palette.isMonochrome
+                      ? const Color(0xFF0D0D0F)
+                      : LexiconColors.canvasParchment),
+          ),
+        ),
       ),
     );
   }
@@ -382,6 +397,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       isLoading: _isSearching,
                       scrollOffset: _scrollOffset,
                       forceDisableAnimations: widget.forceDisableAnimations,
+                      themeController: widget.themeController,
                       wordOfTheDayLabel: _wordOfTheDay?.entry.displayWord,
                       onWordOfTheDayTap: _wordOfTheDay == null
                           ? null
@@ -481,6 +497,7 @@ class _ExploreWelcomePanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final wotd = wordOfTheDay;
 
     return LayoutBuilder(
@@ -491,9 +508,9 @@ class _ExploreWelcomePanel extends StatelessWidget {
         final guideCard = Container(
           padding: EdgeInsets.all(isWide ? 26 : 20),
           decoration: BoxDecoration(
-            color: LexiconColors.paperElevated,
+            color: palette.surface,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: LexiconColors.hairlineRule),
+            border: Border.all(color: palette.border),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -507,7 +524,9 @@ class _ExploreWelcomePanel extends StatelessWidget {
                     style: LexiconTheme.monoStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: LexiconColors.cobalt,
+                      color: palette.isMonochrome
+                          ? palette.mutedInk
+                          : LexiconColors.cobalt,
                       letterSpacing: 0.7,
                     ),
                   ),
@@ -518,7 +537,7 @@ class _ExploreWelcomePanel extends StatelessWidget {
                       fontSize: isLargeDesktop ? 26 : 22,
                       fontWeight: FontWeight.w700,
                       height: 1.18,
-                      color: LexiconColors.obsidianInk,
+                      color: palette.headingInk,
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -528,7 +547,7 @@ class _ExploreWelcomePanel extends StatelessWidget {
                     'and clickable synonyms & contrasts.',
                     style: LexiconTheme.sansStyle(
                       fontSize: isLargeDesktop ? 15.5 : 14.5,
-                      color: LexiconColors.bodyInk,
+                      color: palette.bodyInk,
                       height: 1.5,
                     ),
                   ),
@@ -559,11 +578,9 @@ class _ExploreWelcomePanel extends StatelessWidget {
         final dailyCard = Container(
           padding: EdgeInsets.all(isWide ? 26 : 20),
           decoration: BoxDecoration(
-            color: LexiconColors.buttercream,
+            color: palette.highlightBg,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: LexiconColors.buttercreamBorder,
-            ),
+            border: Border.all(color: palette.highlightBorder),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -574,10 +591,10 @@ class _ExploreWelcomePanel extends StatelessWidget {
                 children: <Widget>[
                   Row(
                     children: <Widget>[
-                      const Icon(
+                      Icon(
                         Icons.auto_awesome_rounded,
                         size: 16,
-                        color: LexiconColors.vermilion,
+                        color: palette.sparkle,
                       ),
                       const SizedBox(width: 7),
                       Text(
@@ -585,9 +602,7 @@ class _ExploreWelcomePanel extends StatelessWidget {
                         style: LexiconTheme.monoStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
-                          color: LexiconColors.obsidianInk.withValues(
-                            alpha: 0.8,
-                          ),
+                          color: palette.highlightFg.withValues(alpha: 0.82),
                           letterSpacing: 0.7,
                         ),
                       ),
@@ -600,7 +615,7 @@ class _ExploreWelcomePanel extends StatelessWidget {
                       fontSize: isLargeDesktop ? 34 : 28,
                       fontWeight: FontWeight.w700,
                       height: 1.1,
-                      color: LexiconColors.obsidianInk,
+                      color: palette.highlightFg,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -614,7 +629,7 @@ class _ExploreWelcomePanel extends StatelessWidget {
                         style: LexiconTheme.monoStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
-                          color: LexiconColors.obsidianInk,
+                          color: palette.highlightFg,
                         ),
                       ),
                       if (wotd.entry.hindiMeaning.trim().isNotEmpty)
@@ -623,7 +638,7 @@ class _ExploreWelcomePanel extends StatelessWidget {
                           style: LexiconTheme.sansStyle(
                             fontSize: isLargeDesktop ? 16 : 15,
                             fontWeight: FontWeight.w600,
-                            color: LexiconColors.obsidianInk,
+                            color: palette.highlightFg,
                           ),
                         ),
                     ],
@@ -635,7 +650,7 @@ class _ExploreWelcomePanel extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: LexiconTheme.sansStyle(
                       fontSize: isLargeDesktop ? 15.5 : 14.5,
-                      color: LexiconColors.wotdBodyInk,
+                      color: palette.highlightBodyFg,
                       height: 1.48,
                     ),
                   ),
@@ -646,8 +661,8 @@ class _ExploreWelcomePanel extends StatelessWidget {
                 child: FilledButton.icon(
                   key: const ValueKey<String>('explore_wotd_button'),
                   style: FilledButton.styleFrom(
-                    backgroundColor: LexiconColors.cobalt,
-                    foregroundColor: LexiconColors.paperElevated,
+                    backgroundColor: palette.accent,
+                    foregroundColor: palette.onAccent,
                   ),
                   onPressed: () => onExploreWord(wotd.entry.word),
                   icon: const Icon(Icons.arrow_forward_rounded, size: 17),
