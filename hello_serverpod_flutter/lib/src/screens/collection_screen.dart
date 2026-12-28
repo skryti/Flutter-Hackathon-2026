@@ -60,6 +60,8 @@ class _CollectionScreenState extends State<CollectionScreen> {
   String? _historyError;
   bool _isClearingHistory = false;
   final Set<int> _savingHistoryIds = <int>{};
+  final Set<int> _deletingHistoryIds = <int>{};
+  final Set<int> _collapsingHistoryIds = <int>{};
 
   // Reading companion preview state
   List<Book> _books = <Book>[];
@@ -315,6 +317,73 @@ class _CollectionScreenState extends State<CollectionScreen> {
     }
   }
 
+  Future<void> _deleteHistoryItem(SearchHistoryItem item) async {
+    final historyId = item.id;
+    if (_deletingHistoryIds.contains(historyId) || _isClearingHistory) return;
+
+    final originalIndex = _historyItems.indexWhere((row) => row.id == historyId);
+    if (originalIndex < 0) return;
+
+    final disableAnimations =
+        (widget.forceDisableAnimations ?? false) ||
+        (MediaQuery.maybeDisableAnimationsOf(context) ?? false);
+
+    setState(() {
+      _deletingHistoryIds.add(historyId);
+      if (!disableAnimations) {
+        _collapsingHistoryIds.add(historyId);
+      }
+    });
+
+    final collapseDelay = disableAnimations
+        ? Future<void>.value()
+        : Future<void>.delayed(const Duration(milliseconds: 220));
+
+    try {
+      final deleted = await widget.repository.deleteSearchHistoryEntry(
+        historyId,
+      );
+      await collapseDelay;
+      if (!mounted) return;
+      if (!deleted) {
+        setState(() {
+          _deletingHistoryIds.remove(historyId);
+          _collapsingHistoryIds.remove(historyId);
+        });
+        _showSnack(
+          'Could not remove "${item.wordEntry.displayWord}" from search history.',
+          isError: true,
+        );
+        return;
+      }
+
+      setState(() {
+        _deletingHistoryIds.remove(historyId);
+        _collapsingHistoryIds.remove(historyId);
+        _historyItems = _historyItems
+            .where((row) => row.id != historyId)
+            .toList(growable: false);
+      });
+      _showSnack(
+        'Removed "${item.wordEntry.displayWord}" from search history',
+      );
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _deletingHistoryIds.remove(historyId);
+        _collapsingHistoryIds.remove(historyId);
+        // Ensure row remains present at its original index if anything changed.
+        if (!_historyItems.any((row) => row.id == historyId)) {
+          final restored = List<SearchHistoryItem>.of(_historyItems);
+          final insertAt = originalIndex.clamp(0, restored.length);
+          restored.insert(insertAt, item);
+          _historyItems = restored;
+        }
+      });
+      _showSnack(formatFriendlyError(error), isError: true);
+    }
+  }
+
   Future<void> _confirmClearHistory() async {
     if (_historyItems.isEmpty || _isClearingHistory) return;
 
@@ -390,9 +459,18 @@ class _CollectionScreenState extends State<CollectionScreen> {
     messenger.showSnackBar(
       SnackBar(
         backgroundColor: isError
-            ? LexiconColors.errorCrimson
+            ? LexiconColors.errorBg
             : LexiconColors.obsidianInk,
-        content: Text(message),
+        content: Text(
+          message,
+          style: LexiconTheme.sansStyle(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w500,
+            color: isError
+                ? LexiconColors.errorCrimson
+                : LexiconColors.canvasParchment,
+          ),
+        ),
       ),
     );
   }
@@ -908,108 +986,140 @@ class _CollectionScreenState extends State<CollectionScreen> {
               itemBuilder: (context, index) {
                 final item = _historyItems[index];
                 final isBusy = _savingHistoryIds.contains(item.id);
-                return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: <Widget>[
-                      Expanded(
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(10),
-                          onTap: () => widget.onOpenWord(
-                            item.wordEntry.word,
-                            recordHistory: false,
-                          ),
+                final isDeleting = _deletingHistoryIds.contains(item.id);
+                final isCollapsing = _collapsingHistoryIds.contains(item.id);
+                final disableAnimations =
+                    (widget.forceDisableAnimations ?? false) ||
+                    (MediaQuery.maybeDisableAnimationsOf(context) ?? false);
+                final rowDuration = disableAnimations
+                    ? Duration.zero
+                    : const Duration(milliseconds: 200);
+
+                return AnimatedSize(
+                  key: ValueKey<String>('history_row_${item.id}'),
+                  duration: rowDuration,
+                  curve: Curves.easeOutCubic,
+                  alignment: Alignment.topCenter,
+                  child: isCollapsing
+                      ? const SizedBox(width: double.infinity, height: 0)
+                      : AnimatedOpacity(
+                          duration: rowDuration,
+                          opacity: isDeleting ? 0.4 : 1.0,
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 4,
-                              horizontal: 4,
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
                               children: <Widget>[
-                                Wrap(
-                                  spacing: 8,
-                                  runSpacing: 4,
-                                  crossAxisAlignment: WrapCrossAlignment.center,
-                                  children: <Widget>[
-                                    Text(
-                                      item.wordEntry.displayWord,
-                                      style: LexiconTheme.serifStyle(
-                                        fontSize: 19,
-                                        fontWeight: FontWeight.w600,
+                                Expanded(
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(10),
+                                    onTap: () => widget.onOpenWord(
+                                      item.wordEntry.word,
+                                      recordHistory: false,
+                                    ),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 4,
+                                        horizontal: 4,
+                                      ),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: <Widget>[
+                                          Wrap(
+                                            spacing: 8,
+                                            runSpacing: 4,
+                                            crossAxisAlignment:
+                                                WrapCrossAlignment.center,
+                                            children: <Widget>[
+                                              Text(
+                                                item.wordEntry.displayWord,
+                                                style: LexiconTheme.serifStyle(
+                                                  fontSize: 19,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                              Text(
+                                                item.wordEntry.primaryPos
+                                                    .toUpperCase(),
+                                                style: LexiconTheme.monoStyle(
+                                                  fontSize: 10.5,
+                                                  color: LexiconColors.cobalt,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 3),
+                                          Text(
+                                            '${item.wordEntry.hindiMeaning} · ${_formatDate(item.searchedAt)}',
+                                            style: LexiconTheme.sansStyle(
+                                              fontSize: 13,
+                                              color: LexiconColors.slateInk,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
-                                    Text(
-                                      item.wordEntry.primaryPos.toUpperCase(),
-                                      style: LexiconTheme.monoStyle(
-                                        fontSize: 10.5,
-                                        color: LexiconColors.cobalt,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 3),
-                                Text(
-                                  '${item.wordEntry.hindiMeaning} · ${_formatDate(item.searchedAt)}',
-                                  style: LexiconTheme.sansStyle(
-                                    fontSize: 13,
-                                    color: LexiconColors.slateInk,
                                   ),
+                                ),
+                                const SizedBox(width: 10),
+                                if (item.isSaved)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 6,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: LexiconColors.successBg,
+                                      borderRadius: BorderRadius.circular(100),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: <Widget>[
+                                        const Icon(
+                                          Icons.bookmark_rounded,
+                                          size: 15,
+                                          color: LexiconColors.emeraldSage,
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          'Saved',
+                                          style: LexiconTheme.monoStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w700,
+                                            color: LexiconColors.emeraldSage,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  )
+                                else
+                                  OutlinedButton.icon(
+                                    key: ValueKey<String>(
+                                      'history_save_${item.wordEntry.word}',
+                                    ),
+                                    onPressed: isBusy
+                                        ? null
+                                        : () => _saveFromHistory(item),
+                                    icon: const Icon(
+                                      Icons.bookmark_add_outlined,
+                                      size: 16,
+                                    ),
+                                    label: Text(isBusy ? 'Saving…' : 'Save'),
+                                  ),
+                                const SizedBox(width: 6),
+                                _DeleteHistoryIconButton(
+                                  key: ValueKey<String>(
+                                    'history_delete_${item.id}',
+                                  ),
+                                  isBusy: isDeleting,
+                                  onPressed: () => _deleteHistoryItem(item),
                                 ),
                               ],
                             ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 10),
-                      if (item.isSaved)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: LexiconColors.successBg,
-                            borderRadius: BorderRadius.circular(100),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: <Widget>[
-                              const Icon(
-                                Icons.bookmark_rounded,
-                                size: 15,
-                                color: LexiconColors.emeraldSage,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                'Saved',
-                                style: LexiconTheme.monoStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: LexiconColors.emeraldSage,
-                                ),
-                              ),
-                            ],
-                          ),
-                        )
-                      else
-                        OutlinedButton.icon(
-                          key: ValueKey<String>(
-                            'history_save_${item.wordEntry.word}',
-                          ),
-                          onPressed: isBusy
-                              ? null
-                              : () => _saveFromHistory(item),
-                          icon: const Icon(
-                            Icons.bookmark_add_outlined,
-                            size: 16,
-                          ),
-                          label: Text(isBusy ? 'Saving…' : 'Save'),
-                        ),
-                    ],
-                  ),
                 );
               },
             ),
@@ -1687,6 +1797,63 @@ class _CreateBookDialogState extends State<_CreateBookDialog> {
           child: Text(_isSaving ? 'Adding…' : 'Add Book'),
         ),
       ],
+    );
+  }
+}
+
+class _DeleteHistoryIconButton extends StatefulWidget {
+  const _DeleteHistoryIconButton({
+    super.key,
+    required this.isBusy,
+    required this.onPressed,
+  });
+
+  final bool isBusy;
+  final VoidCallback onPressed;
+
+  @override
+  State<_DeleteHistoryIconButton> createState() =>
+      _DeleteHistoryIconButtonState();
+}
+
+class _DeleteHistoryIconButtonState extends State<_DeleteHistoryIconButton> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: 'Remove from history',
+      child: MouseRegion(
+        cursor: widget.isBusy
+            ? SystemMouseCursors.basic
+            : SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: widget.isBusy ? null : widget.onPressed,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 140),
+              width: 34,
+              height: 34,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: _hovered ? LexiconColors.errorBg : Colors.transparent,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(
+                Icons.delete_outline_rounded,
+                size: 18,
+                color: _hovered
+                    ? LexiconColors.errorCrimson
+                    : LexiconColors.slateInk,
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

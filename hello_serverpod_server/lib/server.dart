@@ -14,15 +14,17 @@ void run(List<String> args) async {
   // with your project's generated code.
   final pod = Serverpod(args);
 
-  // Configure Serverpod 4.2.0 authentication services (JWT + Email IDP).
+  // Configure Serverpod 4.2.0 authentication services (JWT + Serverpod Cloud Email IDP).
+  // In development/test mode, codes are logged via `session.alert(...)`.
+  // In staging/production mode, emails are sent strictly to the visitor's own
+  // entered address via Serverpod Cloud's built-in email service (`scloudAuthEmailKey`).
   pod.initializeAuthServices(
     tokenManagerBuilders: [
       JwtConfigFromPasswords(),
     ],
     identityProviderBuilders: [
-      EmailIdpConfigFromPasswords(
-        sendRegistrationVerificationCode: _sendRegistrationVerificationCode,
-        sendPasswordResetVerificationCode: _sendPasswordResetVerificationCode,
+      ServerpodCloudEmailIdpConfig(
+        appDisplayName: 'VocabExplore',
       ),
     ],
   );
@@ -94,30 +96,4 @@ void run(List<String> args) async {
 
   // Start the server.
   await pod.start();
-}
-
-void _sendRegistrationVerificationCode(
-  Session session, {
-  required String email,
-  required UuidValue accountRequestId,
-  required String verificationCode,
-  required Transaction? transaction,
-}) {
-  final message =
-      '[Wordkeep Dev Email] Registration verification code for $email: $verificationCode';
-  session.log(message, level: LogLevel.info);
-  stdout.writeln(message);
-}
-
-void _sendPasswordResetVerificationCode(
-  Session session, {
-  required String email,
-  required UuidValue passwordResetRequestId,
-  required String verificationCode,
-  required Transaction? transaction,
-}) {
-  final message =
-      '[Wordkeep Dev Email] Password reset verification code for $email: $verificationCode';
-  session.log(message, level: LogLevel.info);
-  stdout.writeln(message);
 }

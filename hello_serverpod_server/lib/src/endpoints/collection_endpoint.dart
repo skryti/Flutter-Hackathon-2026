@@ -415,6 +415,20 @@ class CollectionEndpoint extends Endpoint {
     return items;
   }
 
+  /// Deletes a single [SearchHistory] row owned by the caller without touching
+  /// [SavedWord] or [DiscoveryHistory].
+  Future<bool> deleteSearchHistoryEntry(
+    Session session,
+    int historyId,
+  ) async {
+    final authUserId = _requireAuthUserId(session);
+    final deleted = await SearchHistory.db.deleteWhere(
+      session,
+      where: (t) => t.authUserId.equals(authUserId) & t.id.equals(historyId),
+    );
+    return deleted.isNotEmpty;
+  }
+
   /// Deletes all [SearchHistory] rows for the caller without touching
   /// [SavedWord] or [DiscoveryHistory].
   Future<int> clearSearchHistory(Session session) async {

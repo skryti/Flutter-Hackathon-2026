@@ -1,4 +1,8 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:hello_serverpod_client/hello_serverpod_client.dart';
 
 import '../core/app_constants.dart';
@@ -12,10 +16,15 @@ enum AuthMode {
   resetPassword,
 }
 
+/// Verified Serverpod 4.2.0 `ServerpodCloudEmailIdpConfig` default code lengths.
+const int kOtpLoginCodeLength = 6; // numeric digits (defaultOtpVerificationCodeGenerator)
+const int kRegistrationCodeLength = 8; // lowercase alphanumeric (defaultVerificationCodeGenerator)
+const int kPasswordResetCodeLength = 8; // lowercase alphanumeric (defaultVerificationCodeGenerator)
+
 /// Opens a modal editorial authentication dialog for signing in, creating an
-/// account, or resetting a password.
+/// account, resetting a password, or launching Judge / Explorer Demo Mode.
 ///
-/// Returns `true` if authentication succeeded during this dialog session.
+/// Returns `true` if real authentication OR Demo Mode activation succeeded.
 Future<bool> showAuthDialog(
   BuildContext context,
   VocabularyRepository repository, {
@@ -29,7 +38,7 @@ Future<bool> showAuthDialog(
       return Dialog(
         insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 460),
+          constraints: const BoxConstraints(maxWidth: 480),
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
             child: AuthPanel(
@@ -47,10 +56,14 @@ Future<bool> showAuthDialog(
   return result ?? false;
 }
 
-/// Embeddable editorial Sign-In / Sign-Up / Reset Password panel.
+/// Embeddable editorial Sign-In / Sign-Up / Reset Password / Demo Mode panel.
 ///
-/// Used both inside [showAuthDialog] and inline on unauthenticated Collection
-/// or Saved-word surfaces.
+/// Supports:
+/// - Email + Password sign-in
+/// - Passwordless 6-digit Email OTP sign-in (and OTP account creation)
+/// - Email + 8-char verification code + Password registration
+/// - Email + 8-char reset code password reset with automatic sign-in
+/// - One-click isolated local **Explore Demo Mode** for hackathon judges
 class AuthPanel extends StatefulWidget {
   const AuthPanel({
     super.key,
@@ -75,6 +88,8 @@ class AuthPanel extends StatefulWidget {
 
 class _AuthPanelState extends State<AuthPanel> {
   late AuthMode _mode;
+  bool _signInWithOtp = false;
+  bool _showRealAuthWhileDemo = false;
 
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
@@ -88,8 +103,16 @@ class _AuthPanelState extends State<AuthPanel> {
   UuidValue? _accountRequestId;
   String? _registrationToken;
 
+  UuidValue? _otpRequestId;
+
   UuidValue? _passwordResetRequestId;
   String? _resetToken;
+
+  Timer? _resendTimer;
+  int _resendCooldownSeconds = 0;
+
+  bool get _showDevConsoleHint =>
+      kDebugMode || widget.repository.isLocalDevServer;
 
   @override
   void initState() {
@@ -99,26 +122,49 @@ class _AuthPanelState extends State<AuthPanel> {
 
   @override
   void dispose() {
+    _resendTimer?.cancel();
     _emailController.dispose();
     _passwordController.dispose();
     _codeController.dispose();
     super.dispose();
   }
 
+  void _startResendCooldown() {
+    _resendTimer?.cancel();
+    setState(() => _resendCooldownSeconds = 30);
+    _resendTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      if (_resendCooldownSeconds <= 1) {
+        timer.cancel();
+        setState(() => _resendCooldownSeconds = 0);
+      } else {
+        setState(() => _resendCooldownSeconds -= 1);
+      }
+    });
+  }
+
   void _switchMode(
     AuthMode nextMode, {
     String? infoMessage,
     bool preserveEmail = true,
+    bool useOtp = false,
   }) {
+    _resendTimer?.cancel();
     setState(() {
       _mode = nextMode;
+      _signInWithOtp = useOtp;
       _errorMessage = null;
       _infoMessage = infoMessage;
       _isBusy = false;
+      _resendCooldownSeconds = 0;
       _passwordController.clear();
       _codeController.clear();
       _accountRequestId = null;
       _registrationToken = null;
+      _otpRequestId = null;
       _passwordResetRequestId = null;
       _resetToken = null;
       if (!preserveEmail) {
@@ -133,6 +179,11 @@ class _AuthPanelState extends State<AuthPanel> {
     final parts = trimmed.split('@');
     if (parts.length != 2) return false;
     return parts[0].isNotEmpty && parts[1].contains('.');
+  }
+
+  void _handleEnterDemoMode() {
+    widget.repository.enterDemoMode();
+    widget.onAuthenticated?.call();
   }
 
   Future<void> _handleSignIn() async {
@@ -157,7 +208,92 @@ class _AuthPanelState extends State<AuthPanel> {
     try {
       await widget.repository.login(email: email, password: password);
       if (!mounted) return;
-      setState(() => _isBusy = false);
+      setState(() {
+        _isBusy = false;
+        _showRealAuthWhileDemo = false;
+      });
+      widget.onAuthenticated?.call();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isBusy = false;
+        _errorMessage = formatFriendlyError(e);
+      });
+    }
+  }
+
+  Future<void> _handleStartOtpLogin() async {
+    final email = _emailController.text.trim();
+    if (!_isValidEmail(email)) {
+      setState(() => _errorMessage = 'Please enter a valid email address.');
+      return;
+    }
+
+    setState(() {
+      _isBusy = true;
+      _errorMessage = null;
+      _infoMessage = null;
+    });
+
+    try {
+      final requestId = await widget.repository.startOtpLogin(email);
+      if (!mounted) return;
+      setState(() {
+        _isBusy = false;
+        _otpRequestId = requestId;
+        _codeController.clear();
+      });
+      _startResendCooldown();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isBusy = false;
+        _errorMessage = formatFriendlyError(e);
+      });
+    }
+  }
+
+  Future<void> _handleVerifyOtpLogin() async {
+    final requestId = _otpRequestId;
+    if (requestId == null) {
+      await _handleStartOtpLogin();
+      return;
+    }
+
+    final code = _codeController.text.trim();
+    if (code.length != kOtpLoginCodeLength) {
+      setState(
+        () => _errorMessage =
+            'Please enter the $kOtpLoginCodeLength-digit verification code.',
+      );
+      return;
+    }
+
+    setState(() {
+      _isBusy = true;
+      _errorMessage = null;
+      _infoMessage = null;
+    });
+
+    try {
+      final verification = await widget.repository.verifyOtpLoginCode(
+        otpLoginRequestId: requestId,
+        verificationCode: code,
+      );
+      if (verification.accountExists) {
+        await widget.repository.finishOtpLogin(
+          otpLoginToken: verification.token,
+        );
+      } else {
+        await widget.repository.finishOtpRegistration(
+          otpLoginToken: verification.token,
+        );
+      }
+      if (!mounted) return;
+      setState(() {
+        _isBusy = false;
+        _showRealAuthWhileDemo = false;
+      });
       widget.onAuthenticated?.call();
     } catch (e) {
       if (!mounted) return;
@@ -191,6 +327,7 @@ class _AuthPanelState extends State<AuthPanel> {
         _codeController.clear();
         _passwordController.clear();
       });
+      _startResendCooldown();
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -210,9 +347,10 @@ class _AuthPanelState extends State<AuthPanel> {
     final code = _codeController.text.trim();
     final password = _passwordController.text;
 
-    if (_registrationToken == null && code.isEmpty) {
+    if (_registrationToken == null && code.length != kRegistrationCodeLength) {
       setState(
-        () => _errorMessage = 'Please enter the verification code.',
+        () => _errorMessage =
+            'Please enter the $kRegistrationCodeLength-character verification code.',
       );
       return;
     }
@@ -244,7 +382,10 @@ class _AuthPanelState extends State<AuthPanel> {
         password: password,
       );
       if (!mounted) return;
-      setState(() => _isBusy = false);
+      setState(() {
+        _isBusy = false;
+        _showRealAuthWhileDemo = false;
+      });
       widget.onAuthenticated?.call();
     } catch (e) {
       if (!mounted) return;
@@ -278,6 +419,7 @@ class _AuthPanelState extends State<AuthPanel> {
         _codeController.clear();
         _passwordController.clear();
       });
+      _startResendCooldown();
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -294,12 +436,14 @@ class _AuthPanelState extends State<AuthPanel> {
       return;
     }
 
+    final email = _emailController.text.trim();
     final code = _codeController.text.trim();
     final newPassword = _passwordController.text;
 
-    if (_resetToken == null && code.isEmpty) {
+    if (_resetToken == null && code.length != kPasswordResetCodeLength) {
       setState(
-        () => _errorMessage = 'Please enter the password reset code.',
+        () => _errorMessage =
+            'Please enter the $kPasswordResetCodeLength-character reset code.',
       );
       return;
     }
@@ -330,11 +474,23 @@ class _AuthPanelState extends State<AuthPanel> {
         finishPasswordResetToken: token,
         newPassword: newPassword,
       );
-      if (!mounted) return;
-      _switchMode(
-        AuthMode.signIn,
-        infoMessage: 'Password updated. Sign in with your new password.',
-      );
+
+      // Automatically sign in with the newly updated password.
+      try {
+        await widget.repository.login(email: email, password: newPassword);
+        if (!mounted) return;
+        setState(() {
+          _isBusy = false;
+          _showRealAuthWhileDemo = false;
+        });
+        widget.onAuthenticated?.call();
+      } catch (_) {
+        if (!mounted) return;
+        _switchMode(
+          AuthMode.signIn,
+          infoMessage: 'Password updated. Sign in with your new password.',
+        );
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -370,7 +526,12 @@ class _AuthPanelState extends State<AuthPanel> {
     return ListenableBuilder(
       listenable: widget.repository.authListenable,
       builder: (context, _) {
-        if (widget.repository.isAuthenticated) {
+        if (widget.repository.isDemoMode && !_showRealAuthWhileDemo) {
+          return _buildDemoActiveSummary(context);
+        }
+
+        if (widget.repository.isAuthenticated &&
+            !widget.repository.isDemoMode) {
           return _buildSignedInSummary(context);
         }
 
@@ -402,13 +563,102 @@ class _AuthPanelState extends State<AuthPanel> {
               const SizedBox(height: 14),
             ],
             switch (_mode) {
-              AuthMode.signIn => _buildSignInForm(context),
+              AuthMode.signIn =>
+                _signInWithOtp
+                    ? _buildOtpSignInForm(context)
+                    : _buildSignInForm(context),
               AuthMode.signUp => _buildSignUpForm(context),
               AuthMode.resetPassword => _buildResetPasswordForm(context),
             },
+            if (!widget.repository.isDemoMode) ...<Widget>[
+              const SizedBox(height: 18),
+              _OrDivider(),
+              const SizedBox(height: 14),
+              _DemoModeCard(onStartDemo: _handleEnterDemoMode),
+            ],
           ],
         );
       },
+    );
+  }
+
+  Widget _buildDemoActiveSummary(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: LexiconColors.buttercream,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: LexiconColors.buttercreamBorder),
+              ),
+              child: const Icon(
+                Icons.auto_awesome_rounded,
+                color: LexiconColors.vermilion,
+                size: 22,
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    'Demo Mode Active',
+                    style: LexiconTheme.serifStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w600,
+                      color: LexiconColors.obsidianInk,
+                    ),
+                  ),
+                  Text(
+                    'Temporary preview data — never alters real accounts.',
+                    style: LexiconTheme.sansStyle(
+                      fontSize: 12.5,
+                      color: LexiconColors.bodyInk,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (widget.onCancel != null)
+              IconButton(
+                tooltip: 'Close',
+                onPressed: widget.onCancel,
+                icon: const Icon(Icons.close_rounded),
+              ),
+          ],
+        ),
+        const SizedBox(height: 18),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          alignment: WrapAlignment.end,
+          children: <Widget>[
+            OutlinedButton.icon(
+              key: const ValueKey<String>('auth_exit_demo_button'),
+              onPressed: () {
+                widget.repository.exitDemoMode();
+                widget.onCancel?.call();
+              },
+              icon: const Icon(Icons.logout_rounded, size: 17),
+              label: const Text('Exit Demo'),
+            ),
+            FilledButton.icon(
+              key: const ValueKey<String>('auth_demo_sign_in_button'),
+              onPressed: () {
+                setState(() => _showRealAuthWhileDemo = true);
+              },
+              icon: const Icon(Icons.mail_outline_rounded, size: 17),
+              label: const Text('Sign In with Email'),
+            ),
+          ],
+        ),
+      ],
     );
   }
 
@@ -495,7 +745,8 @@ class _AuthPanelState extends State<AuthPanel> {
 
   Widget _buildHeader(BuildContext context) {
     final title = switch (_mode) {
-      AuthMode.signIn => 'Welcome back',
+      AuthMode.signIn =>
+        _signInWithOtp ? 'Sign in with email code' : 'Welcome back',
       AuthMode.signUp => 'Start your $appName journal',
       AuthMode.resetPassword => 'Reset your password',
     };
@@ -503,11 +754,13 @@ class _AuthPanelState extends State<AuthPanel> {
         widget.subtitle ??
         switch (_mode) {
           AuthMode.signIn =>
-            'Sign in to save words, personal notes, discovery history, and quiz streaks.',
+            _signInWithOtp
+                ? 'We will email a 6-digit one-time code to your inbox.'
+                : 'Sign in to save words, personal notes, discovery history, and quiz streaks.',
           AuthMode.signUp =>
-            'Create an account to sync your personal vocabulary vault across sessions.',
+            'Create an account with an email verification code to sync your personal vault.',
           AuthMode.resetPassword =>
-            'Verify your email with a one-time code to set a new password.',
+            'Verify your email with an 8-character code to set a new password.',
         };
 
     return Row(
@@ -603,14 +856,24 @@ class _AuthPanelState extends State<AuthPanel> {
           ),
         ),
         const SizedBox(height: 8),
-        Align(
-          alignment: Alignment.centerRight,
-          child: TextButton(
-            onPressed: _isBusy
-                ? null
-                : () => _switchMode(AuthMode.resetPassword),
-            child: const Text('Forgot / Reset Password?'),
-          ),
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          runSpacing: 4,
+          children: <Widget>[
+            TextButton(
+              key: const ValueKey<String>('auth_use_otp_button'),
+              onPressed: _isBusy
+                  ? null
+                  : () => _switchMode(AuthMode.signIn, useOtp: true),
+              child: const Text('Use one-time email code'),
+            ),
+            TextButton(
+              onPressed: _isBusy
+                  ? null
+                  : () => _switchMode(AuthMode.resetPassword),
+              child: const Text('Forgot password?'),
+            ),
+          ],
         ),
         const SizedBox(height: 8),
         FilledButton(
@@ -624,8 +887,110 @@ class _AuthPanelState extends State<AuthPanel> {
     );
   }
 
+  Widget _buildOtpSignInForm(BuildContext context) {
+    final awaitingCode = _otpRequestId != null;
+    final email = _emailController.text.trim();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        TextField(
+          key: const ValueKey<String>('auth_email_input'),
+          controller: _emailController,
+          enabled: !_isBusy && !awaitingCode,
+          keyboardType: TextInputType.emailAddress,
+          autofillHints: const <String>[AutofillHints.email],
+          textInputAction: awaitingCode
+              ? TextInputAction.next
+              : TextInputAction.done,
+          onSubmitted: awaitingCode ? null : (_) => _handleStartOtpLogin(),
+          decoration: InputDecoration(
+            labelText: 'Email address',
+            hintText: 'you@example.com',
+            prefixIcon: const Icon(Icons.mail_outline_rounded),
+            suffixIcon: awaitingCode
+                ? IconButton(
+                    tooltip: 'Change email',
+                    onPressed: _isBusy
+                        ? null
+                        : () {
+                            _resendTimer?.cancel();
+                            setState(() {
+                              _otpRequestId = null;
+                              _resendCooldownSeconds = 0;
+                              _codeController.clear();
+                              _errorMessage = null;
+                            });
+                          },
+                    icon: const Icon(Icons.edit_outlined, size: 18),
+                  )
+                : null,
+          ),
+        ),
+        if (awaitingCode) ...<Widget>[
+          const SizedBox(height: 14),
+          _CodeSentHelperBanner(
+            email: email,
+            showDevConsoleHint: _showDevConsoleHint,
+          ),
+          const SizedBox(height: 14),
+          TextField(
+            key: const ValueKey<String>('auth_code_input'),
+            controller: _codeController,
+            enabled: !_isBusy,
+            keyboardType: TextInputType.number,
+            inputFormatters: <TextInputFormatter>[
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(kOtpLoginCodeLength),
+            ],
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _handleVerifyOtpLogin(),
+            decoration: const InputDecoration(
+              labelText: '6-digit email code',
+              hintText: '000000',
+              prefixIcon: Icon(Icons.pin_outlined),
+            ),
+          ),
+          const SizedBox(height: 16),
+          FilledButton(
+            key: const ValueKey<String>('auth_submit_button'),
+            onPressed: _isBusy ? null : _handleVerifyOtpLogin,
+            child: _isBusy
+                ? const _BusyButtonContent(label: 'Verifying code…')
+                : const Text('Verify & Sign In'),
+          ),
+          const SizedBox(height: 8),
+          _ResendCodeButton(
+            isBusy: _isBusy,
+            cooldownSeconds: _resendCooldownSeconds,
+            onResend: _handleStartOtpLogin,
+          ),
+        ] else ...<Widget>[
+          const SizedBox(height: 14),
+          FilledButton(
+            key: const ValueKey<String>('auth_submit_button'),
+            onPressed: _isBusy ? null : _handleStartOtpLogin,
+            child: _isBusy
+                ? const _BusyButtonContent(label: 'Sending code…')
+                : const Text('Send 6-Digit Code'),
+          ),
+        ],
+        const SizedBox(height: 6),
+        Center(
+          child: TextButton(
+            onPressed: _isBusy
+                ? null
+                : () => _switchMode(AuthMode.signIn, useOtp: false),
+            child: const Text('Sign in with password instead'),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildSignUpForm(BuildContext context) {
     final awaitingCode = _accountRequestId != null;
+    final email = _emailController.text.trim();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -650,9 +1015,11 @@ class _AuthPanelState extends State<AuthPanel> {
                     onPressed: _isBusy
                         ? null
                         : () {
+                            _resendTimer?.cancel();
                             setState(() {
                               _accountRequestId = null;
                               _registrationToken = null;
+                              _resendCooldownSeconds = 0;
                               _codeController.clear();
                               _errorMessage = null;
                             });
@@ -664,21 +1031,23 @@ class _AuthPanelState extends State<AuthPanel> {
         ),
         if (awaitingCode) ...<Widget>[
           const SizedBox(height: 14),
-          _DevConsoleVerificationNotice(
-            onSignInTap: _isBusy ? null : () => _switchMode(AuthMode.signIn),
-            onResetTap: _isBusy
-                ? null
-                : () => _switchMode(AuthMode.resetPassword),
+          _CodeSentHelperBanner(
+            email: email,
+            showDevConsoleHint: _showDevConsoleHint,
+            extraHint: 'Already have an account? Switch to Sign In or Reset.',
           ),
           const SizedBox(height: 14),
           TextField(
             key: const ValueKey<String>('auth_code_input'),
             controller: _codeController,
             enabled: !_isBusy && _registrationToken == null,
+            inputFormatters: <TextInputFormatter>[
+              LengthLimitingTextInputFormatter(kRegistrationCodeLength),
+            ],
             textInputAction: TextInputAction.next,
             decoration: InputDecoration(
-              labelText: 'Verification code',
-              hintText: 'Enter code from server console or email',
+              labelText: 'Verification code ($kRegistrationCodeLength chars)',
+              hintText: '8-character code from email',
               prefixIcon: const Icon(Icons.pin_outlined),
               helperText: _registrationToken != null
                   ? 'Code verified — set your password below.'
@@ -719,21 +1088,24 @@ class _AuthPanelState extends State<AuthPanel> {
                 : const Text('Verify & Create Account'),
           ),
           const SizedBox(height: 8),
-          TextButton(
-            onPressed: _isBusy ? null : _handleStartRegistration,
-            child: const Text('Resend verification code'),
+          _ResendCodeButton(
+            isBusy: _isBusy,
+            cooldownSeconds: _resendCooldownSeconds,
+            onResend: _handleStartRegistration,
           ),
         ] else ...<Widget>[
-          const SizedBox(height: 12),
-          Text(
-            'In local development without SMTP, your verification code is '
-            'logged cleanly to the Serverpod server console.',
-            style: LexiconTheme.sansStyle(
-              fontSize: 12.5,
-              color: LexiconColors.slateInk,
-              height: 1.4,
+          if (_showDevConsoleHint) ...<Widget>[
+            const SizedBox(height: 12),
+            Text(
+              'Local dev mode: verification codes are logged to the Serverpod '
+              'server console instead of sending email.',
+              style: LexiconTheme.sansStyle(
+                fontSize: 12,
+                color: LexiconColors.slateInk,
+                height: 1.4,
+              ),
             ),
-          ),
+          ],
           const SizedBox(height: 16),
           FilledButton(
             key: const ValueKey<String>('auth_submit_button'),
@@ -749,6 +1121,7 @@ class _AuthPanelState extends State<AuthPanel> {
 
   Widget _buildResetPasswordForm(BuildContext context) {
     final awaitingCode = _passwordResetRequestId != null;
+    final email = _emailController.text.trim();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -773,9 +1146,11 @@ class _AuthPanelState extends State<AuthPanel> {
                     onPressed: _isBusy
                         ? null
                         : () {
+                            _resendTimer?.cancel();
                             setState(() {
                               _passwordResetRequestId = null;
                               _resetToken = null;
+                              _resendCooldownSeconds = 0;
                               _codeController.clear();
                               _errorMessage = null;
                             });
@@ -787,32 +1162,23 @@ class _AuthPanelState extends State<AuthPanel> {
         ),
         if (awaitingCode) ...<Widget>[
           const SizedBox(height: 14),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: LexiconColors.buttercream,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: LexiconColors.buttercreamBorder),
-            ),
-            child: Text(
-              'If an account exists for this email, a reset verification code '
-              'was logged to the Serverpod server console (in local dev without '
-              'SMTP).',
-              style: LexiconTheme.sansStyle(
-                fontSize: 12.5,
-                color: LexiconColors.obsidianInk,
-                height: 1.4,
-              ),
-            ),
+          _CodeSentHelperBanner(
+            email: email,
+            showDevConsoleHint: _showDevConsoleHint,
+            extraHint: 'Only sent if an account exists for this email.',
           ),
           const SizedBox(height: 14),
           TextField(
             key: const ValueKey<String>('auth_code_input'),
             controller: _codeController,
             enabled: !_isBusy && _resetToken == null,
+            inputFormatters: <TextInputFormatter>[
+              LengthLimitingTextInputFormatter(kPasswordResetCodeLength),
+            ],
             textInputAction: TextInputAction.next,
             decoration: InputDecoration(
-              labelText: 'Reset verification code',
+              labelText: 'Reset code ($kPasswordResetCodeLength chars)',
+              hintText: '8-character code from email',
               prefixIcon: const Icon(Icons.pin_outlined),
               helperText: _resetToken != null
                   ? 'Code verified — enter your new password below.'
@@ -850,7 +1216,13 @@ class _AuthPanelState extends State<AuthPanel> {
             onPressed: _isBusy ? null : _handleFinishPasswordReset,
             child: _isBusy
                 ? const _BusyButtonContent(label: 'Updating password…')
-                : const Text('Update Password'),
+                : const Text('Update Password & Sign In'),
+          ),
+          const SizedBox(height: 8),
+          _ResendCodeButton(
+            isBusy: _isBusy,
+            cooldownSeconds: _resendCooldownSeconds,
+            onResend: _handleStartPasswordReset,
           ),
         ] else ...<Widget>[
           const SizedBox(height: 16),
@@ -863,6 +1235,193 @@ class _AuthPanelState extends State<AuthPanel> {
           ),
         ],
       ],
+    );
+  }
+}
+
+class _OrDivider extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: <Widget>[
+        const Expanded(
+          child: Divider(color: LexiconColors.softDivider, height: 1),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Text(
+            'OR',
+            style: LexiconTheme.monoStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              color: LexiconColors.slateInk,
+              letterSpacing: 0.8,
+            ),
+          ),
+        ),
+        const Expanded(
+          child: Divider(color: LexiconColors.softDivider, height: 1),
+        ),
+      ],
+    );
+  }
+}
+
+class _DemoModeCard extends StatelessWidget {
+  const _DemoModeCard({required this.onStartDemo});
+
+  final VoidCallback onStartDemo;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: LexiconColors.buttercream,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: LexiconColors.buttercreamBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              const Icon(
+                Icons.auto_awesome_rounded,
+                size: 14,
+                color: LexiconColors.vermilion,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'QUICK PREVIEW · NO LOGIN REQUIRED',
+                  style: LexiconTheme.monoStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: LexiconColors.obsidianInk,
+                    letterSpacing: 0.6,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Just reviewing or exploring $appName? Jump straight into an '
+            'interactive preview with sample saved words and history — no email needed.',
+            style: LexiconTheme.sansStyle(
+              fontSize: 12.8,
+              color: LexiconColors.wotdBodyInk,
+              height: 1.45,
+            ),
+          ),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            key: const ValueKey<String>('auth_explore_demo_button'),
+            onPressed: onStartDemo,
+            style: FilledButton.styleFrom(
+              backgroundColor: LexiconColors.cobalt,
+              foregroundColor: LexiconColors.paperElevated,
+            ),
+            icon: const Icon(Icons.explore_rounded, size: 17),
+            label: const Text('Explore Demo Mode'),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Uses temporary session data. Sign in anytime to save permanently.',
+            textAlign: TextAlign.center,
+            style: LexiconTheme.sansStyle(
+              fontSize: 11,
+              color: LexiconColors.slateInk,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CodeSentHelperBanner extends StatelessWidget {
+  const _CodeSentHelperBanner({
+    required this.email,
+    required this.showDevConsoleHint,
+    this.extraHint,
+  });
+
+  final String email;
+  final bool showDevConsoleHint;
+  final String? extraHint;
+
+  @override
+  Widget build(BuildContext context) {
+    final target = email.isEmpty ? 'your email address' : email;
+    return Container(
+      padding: const EdgeInsets.all(13),
+      decoration: BoxDecoration(
+        color: LexiconColors.buttercream,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: LexiconColors.buttercreamBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            'We sent a code to $target. Check your inbox as well as Spam or Promotions.',
+            style: LexiconTheme.sansStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w500,
+              color: LexiconColors.obsidianInk,
+              height: 1.42,
+            ),
+          ),
+          if (extraHint != null) ...<Widget>[
+            const SizedBox(height: 4),
+            Text(
+              extraHint!,
+              style: LexiconTheme.sansStyle(
+                fontSize: 11.8,
+                color: LexiconColors.wotdBodyInk,
+              ),
+            ),
+          ],
+          if (showDevConsoleHint) ...<Widget>[
+            const SizedBox(height: 6),
+            Text(
+              'Local dev server: check your Serverpod terminal alert for the code.',
+              style: LexiconTheme.monoStyle(
+                fontSize: 10.5,
+                color: LexiconColors.cobalt,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ResendCodeButton extends StatelessWidget {
+  const _ResendCodeButton({
+    required this.isBusy,
+    required this.cooldownSeconds,
+    required this.onResend,
+  });
+
+  final bool isBusy;
+  final int cooldownSeconds;
+  final VoidCallback onResend;
+
+  @override
+  Widget build(BuildContext context) {
+    final canResend = !isBusy && cooldownSeconds <= 0;
+    return TextButton(
+      onPressed: canResend ? onResend : null,
+      child: Text(
+        cooldownSeconds > 0
+            ? 'Resend code in ${cooldownSeconds}s'
+            : 'Resend verification code',
+      ),
     );
   }
 }
@@ -958,84 +1517,10 @@ class _ModeTabButton extends StatelessWidget {
             style: LexiconTheme.sansStyle(
               fontSize: 13.5,
               fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-              color: selected
-                  ? LexiconColors.cobalt
-                  : LexiconColors.slateInk,
+              color: selected ? LexiconColors.cobalt : LexiconColors.slateInk,
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _DevConsoleVerificationNotice extends StatelessWidget {
-  const _DevConsoleVerificationNotice({
-    this.onSignInTap,
-    this.onResetTap,
-  });
-
-  final VoidCallback? onSignInTap;
-  final VoidCallback? onResetTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: LexiconColors.buttercream,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: LexiconColors.buttercreamBorder,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text(
-            'If this email is new, a verification code was logged to the '
-            'Serverpod server console (in local dev without SMTP). Already '
-            'have an account?',
-            style: LexiconTheme.sansStyle(
-              fontSize: 12.5,
-              color: LexiconColors.obsidianInk,
-              height: 1.45,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children: <Widget>[
-              TextButton(
-                key: const ValueKey<String>('auth_notice_sign_in_button'),
-                onPressed: onSignInTap,
-                style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  minimumSize: const Size(0, 32),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                child: const Text('Sign In'),
-              ),
-              TextButton(
-                key: const ValueKey<String>('auth_notice_reset_button'),
-                onPressed: onResetTap,
-                style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  minimumSize: const Size(0, 32),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                child: const Text('Forgot / Reset Password'),
-              ),
-            ],
-          ),
-        ],
       ),
     );
   }

@@ -10,6 +10,8 @@ import 'package:hello_serverpod/src/theme/lexicon_theme.dart';
 import 'package:hello_serverpod/src/widgets/lexicon_hero.dart';
 import 'package:hello_serverpod/src/widgets/word_detail_view.dart';
 import 'package:hello_serverpod_client/hello_serverpod_client.dart';
+// ignore: depend_on_referenced_packages
+import 'package:serverpod_auth_idp_client/serverpod_auth_idp_client.dart';
 
 /// Records any [FlutterError]s (including `RenderFlex` overflow errors) during
 /// a widget test, restores [FlutterError.onError] in `finally`, and asserts
@@ -637,6 +639,53 @@ class FakeVocabularyRepository implements VocabularyRepository {
   bool get isAuthenticated => _isAuthenticated;
 
   @override
+  bool get isDemoMode => false;
+
+  @override
+  bool get isLocalDevServer => true;
+
+  @override
+  void enterDemoMode() {}
+
+  @override
+  void exitDemoMode() {}
+
+  @override
+  Future<UuidValue> startOtpLogin(String email) async {
+    _pendingRegEmail = email.trim();
+    return UuidValue.fromString('33333333-3333-4333-8333-333333333333');
+  }
+
+  @override
+  Future<EmailAccountOtpVerificationResult> verifyOtpLoginCode({
+    required UuidValue otpLoginRequestId,
+    required String verificationCode,
+  }) async {
+    return EmailAccountOtpVerificationResult(
+      token: 'otp-token-${verificationCode.trim()}',
+      accountExists: true,
+      allowPassword: false,
+    );
+  }
+
+  @override
+  Future<void> finishOtpLogin({required String otpLoginToken}) async {
+    _isAuthenticated = true;
+    _currentUserEmail = _pendingRegEmail ?? 'otp@wordkeep.dev';
+    _authNotifier.notify();
+  }
+
+  @override
+  Future<void> finishOtpRegistration({
+    required String otpLoginToken,
+    String? password,
+  }) async {
+    _isAuthenticated = true;
+    _currentUserEmail = _pendingRegEmail ?? 'otp-new@wordkeep.dev';
+    _authNotifier.notify();
+  }
+
+  @override
   String? get currentUserEmail => _isAuthenticated ? _currentUserEmail : null;
 
   @override
@@ -936,6 +985,14 @@ class FakeVocabularyRepository implements VocabularyRepository {
           ),
         )
         .toList(growable: false);
+  }
+
+  @override
+  Future<bool> deleteSearchHistoryEntry(int historyId) async {
+    if (!_isAuthenticated) throw _unauthorizedException();
+    final before = _searchHistory.length;
+    _searchHistory.removeWhere((row) => row.id == historyId);
+    return _searchHistory.length < before;
   }
 
   @override

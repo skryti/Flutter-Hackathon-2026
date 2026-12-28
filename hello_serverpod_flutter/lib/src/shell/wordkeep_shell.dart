@@ -101,10 +101,12 @@ class _WordkeepShellState extends State<WordkeepShell> {
                         activeSection: _activeSection,
                         extended: isWideDesktop,
                         isAuthenticated: widget.repository.isAuthenticated,
+                        isDemoMode: widget.repository.isDemoMode,
                         userEmail: widget.repository.currentUserEmail,
                         onSelectSection: (section) =>
                             setState(() => _activeSection = section),
                         onAccountTap: _openAccountDialog,
+                        onExitDemo: widget.repository.exitDemoMode,
                       ),
                       Expanded(
                         child: Scaffold(
@@ -144,6 +146,7 @@ class _WordkeepShellState extends State<WordkeepShell> {
                     padding: const EdgeInsets.only(right: 12),
                     child: _MobileAccountButton(
                       isAuthenticated: widget.repository.isAuthenticated,
+                      isDemoMode: widget.repository.isDemoMode,
                       onPressed: _openAccountDialog,
                     ),
                   ),
@@ -232,17 +235,21 @@ class _DesktopNavRail extends StatelessWidget {
     required this.activeSection,
     required this.extended,
     required this.isAuthenticated,
+    required this.isDemoMode,
     required this.userEmail,
     required this.onSelectSection,
     required this.onAccountTap,
+    required this.onExitDemo,
   });
 
   final WordkeepSection activeSection;
   final bool extended;
   final bool isAuthenticated;
+  final bool isDemoMode;
   final String? userEmail;
   final ValueChanged<WordkeepSection> onSelectSection;
   final VoidCallback onAccountTap;
+  final VoidCallback onExitDemo;
 
   @override
   Widget build(BuildContext context) {
@@ -433,8 +440,10 @@ class _DesktopNavRail extends StatelessWidget {
             child: _RailAccountPill(
               extended: extended,
               isAuthenticated: isAuthenticated,
+              isDemoMode: isDemoMode,
               userEmail: userEmail,
               onTap: onAccountTap,
+              onExitDemo: onExitDemo,
             ),
           ),
         ],
@@ -669,26 +678,34 @@ class _RailAccountPill extends StatelessWidget {
   const _RailAccountPill({
     required this.extended,
     required this.isAuthenticated,
+    required this.isDemoMode,
     required this.userEmail,
     required this.onTap,
+    required this.onExitDemo,
   });
 
   final bool extended;
   final bool isAuthenticated;
+  final bool isDemoMode;
   final String? userEmail;
   final VoidCallback onTap;
+  final VoidCallback onExitDemo;
 
   @override
   Widget build(BuildContext context) {
-    final bgColor = isAuthenticated
+    final bgColor = isDemoMode
+        ? LexiconColors.buttercreamActive.withValues(alpha: 0.22)
+        : isAuthenticated
         ? LexiconColors.buttercreamActive.withValues(alpha: 0.16)
         : LexiconColors.sidebarSignInFill;
     final fgColor = isAuthenticated
         ? LexiconColors.buttercreamActive
         : LexiconColors.canvasParchment;
 
-    return Tooltip(
-      message: isAuthenticated
+    final accountPill = Tooltip(
+      message: isDemoMode
+          ? 'Demo Mode active — click to Sign In or Exit Demo'
+          : isAuthenticated
           ? (userEmail ?? 'Signed in — manage account')
           : 'Sign in or create an account',
       child: Material(
@@ -717,7 +734,9 @@ class _RailAccountPill extends StatelessWidget {
                 ? Row(
                     children: <Widget>[
                       Icon(
-                        isAuthenticated
+                        isDemoMode
+                            ? Icons.auto_awesome_rounded
+                            : isAuthenticated
                             ? Icons.verified_user_rounded
                             : Icons.person_outline_rounded,
                         size: 18,
@@ -726,7 +745,9 @@ class _RailAccountPill extends StatelessWidget {
                       const SizedBox(width: 9),
                       Expanded(
                         child: Text(
-                          isAuthenticated
+                          isDemoMode
+                              ? 'Demo Mode'
+                              : isAuthenticated
                               ? (userEmail ?? 'Signed In')
                               : 'Sign In',
                           maxLines: 1,
@@ -744,7 +765,9 @@ class _RailAccountPill extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
                       Icon(
-                        isAuthenticated
+                        isDemoMode
+                            ? Icons.auto_awesome_rounded
+                            : isAuthenticated
                             ? Icons.verified_user_rounded
                             : Icons.person_outline_rounded,
                         size: 20,
@@ -752,7 +775,11 @@ class _RailAccountPill extends StatelessWidget {
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        isAuthenticated ? 'Account' : 'Sign In',
+                        isDemoMode
+                            ? 'Demo'
+                            : isAuthenticated
+                            ? 'Account'
+                            : 'Sign In',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: LexiconTheme.sansStyle(
@@ -767,16 +794,50 @@ class _RailAccountPill extends StatelessWidget {
         ),
       ),
     );
+
+    if (!isDemoMode || !extended) {
+      return accountPill;
+    }
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        accountPill,
+        const SizedBox(height: 6),
+        TextButton.icon(
+          key: const ValueKey<String>('shell_exit_demo_button'),
+          onPressed: onExitDemo,
+          style: TextButton.styleFrom(
+            foregroundColor: LexiconColors.canvasParchment,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            minimumSize: const Size(0, 32),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          icon: const Icon(Icons.logout_rounded, size: 15),
+          label: Text(
+            'Exit Demo',
+            style: LexiconTheme.sansStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: LexiconColors.canvasParchment,
+            ),
+          ),
+        ),
+      ],
+    );
   }
 }
 
 class _MobileAccountButton extends StatelessWidget {
   const _MobileAccountButton({
     required this.isAuthenticated,
+    required this.isDemoMode,
     required this.onPressed,
   });
 
   final bool isAuthenticated;
+  final bool isDemoMode;
   final VoidCallback onPressed;
 
   @override
@@ -797,7 +858,9 @@ class _MobileAccountButton extends StatelessWidget {
         ),
       ),
       icon: Icon(
-        isAuthenticated
+        isDemoMode
+            ? Icons.auto_awesome_rounded
+            : isAuthenticated
             ? Icons.verified_user_rounded
             : Icons.person_outline_rounded,
         size: 16,
@@ -806,7 +869,11 @@ class _MobileAccountButton extends StatelessWidget {
             : LexiconColors.canvasParchment,
       ),
       label: Text(
-        isAuthenticated ? 'Account' : 'Sign In',
+        isDemoMode
+            ? 'Demo'
+            : isAuthenticated
+            ? 'Account'
+            : 'Sign In',
         style: LexiconTheme.sansStyle(
           fontSize: 12.5,
           fontWeight: FontWeight.w700,
