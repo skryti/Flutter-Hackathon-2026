@@ -514,7 +514,7 @@ class _ThemeModeTogglePill extends StatelessWidget {
     return Semantics(
       button: true,
       toggled: isMono,
-      label: 'Switch between Color and Black & White theme',
+      label: 'Switch between Light Mode and Dark Mode',
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
         child: Material(
@@ -528,10 +528,10 @@ class _ThemeModeTogglePill extends StatelessWidget {
               curve: Curves.easeOutCubic,
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
-                color: isMono ? const Color(0xFFFFFFFF) : palette.chipSurface,
+                color: isMono ? const Color(0xFFF6DC83) : palette.chipSurface,
                 borderRadius: BorderRadius.circular(100),
                 border: Border.all(
-                  color: isMono ? const Color(0xFFFFFFFF) : palette.border,
+                  color: isMono ? const Color(0xFFF6DC83) : palette.border,
                 ),
               ),
               child: Row(
@@ -541,17 +541,17 @@ class _ThemeModeTogglePill extends StatelessWidget {
                     Icons.contrast_rounded,
                     size: 14,
                     color: isMono
-                        ? const Color(0xFF0D0D0F)
+                        ? const Color(0xFF0C1838)
                         : LexiconColors.cobalt,
                   ),
                   const SizedBox(width: 5),
                   Text(
-                    isMono ? 'B&W' : 'Color',
+                    isMono ? 'Light Mode' : 'Dark Mode',
                     style: LexiconTheme.monoStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                       color: isMono
-                          ? const Color(0xFF0D0D0F)
+                          ? const Color(0xFF0C1838)
                           : palette.headingInk,
                     ),
                   ),
@@ -908,19 +908,19 @@ class _CompactMobileAtlasBanner extends StatelessWidget {
                         _SpecimenPill(
                           text: 'serendipity',
                           accent: palette.isMonochrome
-                              ? Colors.white
+                              ? const Color(0xFFE35B49)
                               : LexiconColors.vermilion,
                         ),
                         _SpecimenPill(
                           text: 'सौभाग्य',
                           accent: palette.isMonochrome
-                              ? const Color(0xFFD4D4D8)
+                              ? const Color(0xFF7DA2FF)
                               : LexiconColors.cobalt,
                         ),
                         _SpecimenPill(
                           text: '/ˈluː.sɪd/',
                           accent: palette.isMonochrome
-                              ? Colors.white
+                              ? const Color(0xFFF6DC83)
                               : LexiconColors.vermilion,
                         ),
                       ],
@@ -1160,7 +1160,9 @@ class _LexiconPrismPainter extends CustomPainter {
 
       final faceAlpha = (0.04 + (avgZ + 0.5) * 0.06).clamp(0.03, 0.14);
       final faceColor = palette.isMonochrome
-          ? Colors.white.withValues(alpha: faceAlpha * 0.7)
+          ? (i0 == 0
+                ? const Color(0xFF7DA2FF).withValues(alpha: faceAlpha * 0.9)
+                : const Color(0xFFF6DC83).withValues(alpha: faceAlpha * 0.7))
           : (i0 == 0
                 ? LexiconColors.cobalt.withValues(alpha: faceAlpha * 0.8)
                 : LexiconColors.buttercreamActive.withValues(alpha: faceAlpha));
@@ -1176,11 +1178,14 @@ class _LexiconPrismPainter extends CustomPainter {
         .toList(growable: false);
 
     final primaryWire = palette.isMonochrome
-        ? const Color(0xFFD4D4D8)
+        ? const Color(0xFF7DA2FF)
         : LexiconColors.cobalt;
     final secondaryNode = palette.isMonochrome
-        ? Colors.white
+        ? const Color(0xFFE35B49)
         : LexiconColors.vermilion;
+    final tertiaryNode = palette.isMonochrome
+        ? const Color(0xFFF6DC83)
+        : LexiconColors.cobalt;
 
     for (final edge in _innerTetraEdges) {
       final avgZ =
@@ -1228,7 +1233,7 @@ class _LexiconPrismPainter extends CustomPainter {
       final t = ((depth + 1.0) / 2.0).clamp(0.0, 1.0);
       final nodeColor = i < 2
           ? secondaryNode
-          : (i.isEven ? secondaryNode : primaryWire);
+          : (i.isEven ? tertiaryNode : primaryWire);
       final radius = 2.6 + t * 2.2;
       canvas.drawCircle(
         projectedOuter[i],
@@ -1269,7 +1274,7 @@ class _LexiconPrismPainter extends CustomPainter {
 
     // Tilted elliptical meridian track.
     final orbitColor = palette.isMonochrome
-        ? Colors.white.withValues(alpha: 0.22)
+        ? const Color(0xFF7DA2FF).withValues(alpha: 0.28)
         : LexiconColors.cobalt.withValues(alpha: 0.24);
     canvas.save();
     canvas.translate(center.dx, center.dy);
@@ -1315,9 +1320,11 @@ class _LexiconPrismPainter extends CustomPainter {
     required double rx,
     required double ry,
   }) {
-    final cA = palette.isMonochrome ? Colors.white : LexiconColors.vermilion;
+    final cA = palette.isMonochrome
+        ? const Color(0xFFE35B49)
+        : LexiconColors.vermilion;
     final cB = palette.isMonochrome
-        ? const Color(0xFFD4D4D8)
+        ? const Color(0xFFF6DC83)
         : LexiconColors.cobalt;
     final items = <(String, Color, double, double)>[
       ('serendipity', cA, 0.0, 0.35),
@@ -1437,7 +1444,7 @@ class _CompactAtlasPainter extends CustomPainter {
     );
     final angle = phase * math.pi * 2.0;
     final wireColor = palette.isMonochrome
-        ? Colors.white
+        ? const Color(0xFF7DA2FF)
         : LexiconColors.cobalt;
 
     final ringPaint = Paint()

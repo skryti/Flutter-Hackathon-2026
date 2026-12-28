@@ -28,7 +28,7 @@ const int kPasswordResetCodeLength = 8; // lowercase alphanumeric (defaultVerifi
 Future<bool> showAuthDialog(
   BuildContext context,
   VocabularyRepository repository, {
-  AuthMode initialMode = AuthMode.signIn,
+  AuthMode initialMode = AuthMode.signUp,
   String? subtitle,
 }) async {
   final result = await showDialog<bool>(
@@ -68,7 +68,7 @@ class AuthPanel extends StatefulWidget {
   const AuthPanel({
     super.key,
     required this.repository,
-    this.initialMode = AuthMode.signIn,
+    this.initialMode = AuthMode.signUp,
     this.onAuthenticated,
     this.onCancel,
     this.showHeader = true,
@@ -1119,7 +1119,7 @@ class _AuthPanelState extends State<AuthPanel> {
             onPressed: _isBusy ? null : _handleStartRegistration,
             child: _isBusy
                 ? const _BusyButtonContent(label: 'Sending code…')
-                : const Text('Send Verification Code'),
+                : const Text('Send Verification Code on Email'),
           ),
         ],
       ],
@@ -1279,12 +1279,16 @@ class _DemoModeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final isDark = palette.isMonochrome;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: palette.highlightBg,
+        color: isDark ? const Color(0xFF221D11) : LexiconColors.buttercream,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: palette.highlightBorder),
+        border: Border.all(
+          color: isDark ? const Color(0xFF6B5825) : const Color(0xFFE5A93C),
+          width: 1.5,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1294,7 +1298,9 @@ class _DemoModeCard extends StatelessWidget {
               Icon(
                 Icons.auto_awesome_rounded,
                 size: 14,
-                color: palette.sparkle,
+                color: isDark
+                    ? const Color(0xFFE35B49)
+                    : LexiconColors.vermilion,
               ),
               const SizedBox(width: 6),
               Expanded(
@@ -1303,7 +1309,9 @@ class _DemoModeCard extends StatelessWidget {
                   style: LexiconTheme.monoStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
-                    color: palette.highlightFg,
+                    color: isDark
+                        ? const Color(0xFFF8E8AA)
+                        : LexiconColors.obsidianInk,
                     letterSpacing: 0.6,
                   ),
                 ),
@@ -1316,20 +1324,16 @@ class _DemoModeCard extends StatelessWidget {
             'interactive preview with sample saved words and history — no email needed.',
             style: LexiconTheme.sansStyle(
               fontSize: 12.8,
-              color: palette.highlightBodyFg,
+              color: isDark
+                  ? const Color(0xFFE8D89E)
+                  : LexiconColors.wotdBodyInk,
               height: 1.45,
             ),
           ),
           const SizedBox(height: 12),
-          FilledButton.icon(
-            key: const ValueKey<String>('auth_explore_demo_button'),
+          _ExploreDemoCtaButton(
             onPressed: onStartDemo,
-            style: FilledButton.styleFrom(
-              backgroundColor: palette.accent,
-              foregroundColor: palette.onAccent,
-            ),
-            icon: const Icon(Icons.explore_rounded, size: 17),
-            label: const Text('Explore Demo Mode'),
+            isDark: isDark,
           ),
           const SizedBox(height: 8),
           Text(
@@ -1341,6 +1345,87 @@ class _DemoModeCard extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _ExploreDemoCtaButton extends StatefulWidget {
+  const _ExploreDemoCtaButton({
+    required this.onPressed,
+    required this.isDark,
+  });
+
+  final VoidCallback onPressed;
+  final bool isDark;
+
+  @override
+  State<_ExploreDemoCtaButton> createState() => _ExploreDemoCtaButtonState();
+}
+
+class _ExploreDemoCtaButtonState extends State<_ExploreDemoCtaButton> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final disableAnimations =
+        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final baseColor = widget.isDark
+        ? const Color(0xFFE35B49)
+        : const Color(0xFFD94E3B);
+    final hoverColor = widget.isDark
+        ? const Color(0xFFC94938)
+        : const Color(0xFFC03F2E);
+
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: AnimatedContainer(
+        duration: disableAnimations
+            ? Duration.zero
+            : const Duration(milliseconds: 180),
+        curve: Curves.easeOutCubic,
+        transform: Matrix4.identity()
+          ..translateByDouble(
+            0.0,
+            (_hovered && !disableAnimations) ? -1.5 : 0.0,
+            0.0,
+            1.0,
+          )
+          ..scaleByDouble(
+            (_hovered && !disableAnimations) ? 1.02 : 1.0,
+            (_hovered && !disableAnimations) ? 1.02 : 1.0,
+            1.0,
+            1.0,
+          ),
+        transformAlignment: Alignment.center,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: <BoxShadow>[
+            BoxShadow(
+              color: const Color(0x4DD94E3B),
+              blurRadius: _hovered ? 16 : 10,
+              offset: Offset(0, _hovered ? 6 : 4),
+            ),
+          ],
+        ),
+        child: FilledButton.icon(
+          key: const ValueKey<String>('auth_explore_demo_button'),
+          onPressed: widget.onPressed,
+          style: FilledButton.styleFrom(
+            backgroundColor: _hovered ? hoverColor : baseColor,
+            foregroundColor: Colors.white,
+            elevation: 0,
+            textStyle: LexiconTheme.sansStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
+            ),
+          ),
+          icon: const Icon(Icons.explore_rounded, size: 17),
+          label: const Text('Explore Demo Mode'),
+        ),
       ),
     );
   }

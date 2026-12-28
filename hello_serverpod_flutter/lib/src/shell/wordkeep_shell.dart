@@ -50,6 +50,25 @@ class _WordkeepShellState extends State<WordkeepShell> {
   String? _pendingExploreWord;
   bool _pendingRecordHistory = true;
 
+  void _selectSection(WordkeepSection nextSection) {
+    final wasOnAnotherTab = _activeSection != WordkeepSection.explore;
+    final goingToExplore = nextSection == WordkeepSection.explore;
+
+    setState(() => _activeSection = nextSection);
+
+    if (wasOnAnotherTab && goingToExplore) {
+      final disableAnimations =
+          (widget.forceDisableAnimations ?? false) ||
+          (MediaQuery.maybeOf(context)?.disableAnimations ?? false);
+      if (!disableAnimations) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          AlphabetRainEasterEgg.trigger(context);
+        });
+      }
+    }
+  }
+
   void _openWordInExplore(String word, {bool recordHistory = true}) {
     final trimmed = word.trim();
     if (trimmed.isEmpty) return;
@@ -109,8 +128,7 @@ class _WordkeepShellState extends State<WordkeepShell> {
                         isAuthenticated: widget.repository.isAuthenticated,
                         isDemoMode: widget.repository.isDemoMode,
                         userEmail: widget.repository.currentUserEmail,
-                        onSelectSection: (section) =>
-                            setState(() => _activeSection = section),
+                        onSelectSection: _selectSection,
                         onAccountTap: _openAccountDialog,
                         onExitDemo: widget.repository.exitDemoMode,
                       ),
@@ -173,9 +191,8 @@ class _WordkeepShellState extends State<WordkeepShell> {
                   indicatorColor: palette.sidebarActiveBg,
                   labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
                   selectedIndex: _activeSection.index,
-                  onDestinationSelected: (index) => setState(
-                    () => _activeSection = WordkeepSection.values[index],
-                  ),
+                  onDestinationSelected: (index) =>
+                      _selectSection(WordkeepSection.values[index]),
                   destinations: const <NavigationDestination>[
                     NavigationDestination(
                       icon: Icon(Icons.explore_outlined),
@@ -689,15 +706,15 @@ class _BrandMonogramBadgeState extends State<_BrandMonogramBadge>
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: palette.isMonochrome
-                  ? const Color(0xFFFFFFFF)
+                  ? const Color(0xFFE35B49)
                   : LexiconColors.vermilion,
               borderRadius: BorderRadius.circular(10),
               boxShadow: <BoxShadow>[
                 BoxShadow(
                   color: (palette.isMonochrome
-                          ? Colors.white
+                          ? const Color(0xFFE35B49)
                           : LexiconColors.vermilion)
-                      .withValues(alpha: 0.22),
+                      .withValues(alpha: 0.25),
                   blurRadius: 8,
                   offset: const Offset(0, 3),
                 ),
@@ -708,9 +725,7 @@ class _BrandMonogramBadgeState extends State<_BrandMonogramBadge>
               style: LexiconTheme.serifStyle(
                 fontSize: widget.size * 0.56,
                 fontWeight: FontWeight.w700,
-                color: palette.isMonochrome
-                    ? const Color(0xFF050506)
-                    : LexiconColors.canvasParchment,
+                color: LexiconColors.canvasParchment,
               ),
             ),
           ),
@@ -746,9 +761,7 @@ class _RailAccountPill extends StatelessWidget {
         ? palette.sidebarActiveBg.withValues(alpha: 0.16)
         : const Color(0x1AFFFFFF);
     final fgColor = isAuthenticated
-        ? (palette.isMonochrome
-              ? const Color(0xFFFFFFFF)
-              : LexiconColors.buttercreamActive)
+        ? LexiconColors.buttercreamActive
         : palette.sidebarTitle;
 
     final accountPill = Tooltip(
@@ -892,9 +905,7 @@ class _MobileAccountButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final activeTint = palette.isMonochrome
-        ? const Color(0xFFFFFFFF)
-        : LexiconColors.buttercreamActive;
+    final activeTint = LexiconColors.buttercreamActive;
     return OutlinedButton.icon(
       key: const ValueKey<String>('shell_account_button'),
       onPressed: onPressed,

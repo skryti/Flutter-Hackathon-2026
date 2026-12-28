@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:hello_serverpod_client/hello_serverpod_client.dart';
@@ -340,9 +341,9 @@ class _MastheadBand extends StatelessWidget {
                 gradient: LinearGradient(
                   colors: palette.isMonochrome
                       ? const <Color>[
-                          Color(0xFFFFFFFF),
-                          Color(0xFF71717A),
-                          Color(0xFF27272A),
+                          Color(0xFF7DA2FF),
+                          Color(0xFFF6DC83),
+                          Color(0xFFE35B49),
                         ]
                       : const <Color>[
                           LexiconColors.cobalt,
@@ -657,12 +658,18 @@ class _AnimatedBookmarkButtonState extends State<_AnimatedBookmarkButton>
   late final Animation<double> _entranceScale;
   late final Animation<double> _entranceOpacity;
 
-  late final AnimationController _pulseController;
-  late final Animation<double> _pulseHalo;
+  late final AnimationController _hopController;
+  late final Animation<double> _hopOffsetY;
+  late final Animation<double> _hopScale;
+
+  late final AnimationController _sheenController;
 
   late final AnimationController _toggleBounceController;
   late final Animation<double> _toggleScale;
 
+  late final AnimationController _burstController;
+
+  Timer? _hopTimer;
   bool _hovered = false;
   bool _pressed = false;
   bool _animationsDisabled = false;
@@ -672,19 +679,20 @@ class _AnimatedBookmarkButtonState extends State<_AnimatedBookmarkButton>
   void initState() {
     super.initState();
 
+    // Entrance pop: 0.90 -> 1.06 -> 1.0 (~400ms)
     _entranceController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 450),
+      duration: const Duration(milliseconds: 400),
     );
     _entranceScale = TweenSequence<double>(<TweenSequenceItem<double>>[
       TweenSequenceItem<double>(
-        tween: Tween<double>(begin: 0.88, end: 1.05).chain(
+        tween: Tween<double>(begin: 0.90, end: 1.06).chain(
           CurveTween(curve: Curves.easeOutCubic),
         ),
         weight: 60,
       ),
       TweenSequenceItem<double>(
-        tween: Tween<double>(begin: 1.05, end: 1.0).chain(
+        tween: Tween<double>(begin: 1.06, end: 1.0).chain(
           CurveTween(curve: Curves.easeInOutCubic),
         ),
         weight: 40,
@@ -695,50 +703,82 @@ class _AnimatedBookmarkButtonState extends State<_AnimatedBookmarkButton>
       curve: const Interval(0.0, 0.45, curve: Curves.easeOut),
     );
 
-    // Subtle 2-beat halo pulse for unsaved words, then stops cleanly.
-    _pulseController = AnimationController(
+    // Periodic gentle jump/hop while unsaved (~550ms every ~3.5s).
+    _hopController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1600),
+      duration: const Duration(milliseconds: 550),
     );
-    _pulseHalo = TweenSequence<double>(<TweenSequenceItem<double>>[
+    _hopOffsetY = TweenSequence<double>(<TweenSequenceItem<double>>[
       TweenSequenceItem<double>(
-        tween: Tween<double>(begin: 0.0, end: 1.0),
-        weight: 25,
-      ),
-      TweenSequenceItem<double>(
-        tween: Tween<double>(begin: 1.0, end: 0.0),
-        weight: 25,
-      ),
-      TweenSequenceItem<double>(
-        tween: Tween<double>(begin: 0.0, end: 0.85),
-        weight: 25,
-      ),
-      TweenSequenceItem<double>(
-        tween: Tween<double>(begin: 0.85, end: 0.0),
-        weight: 25,
-      ),
-    ]).animate(
-      CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
-    );
-
-    _toggleBounceController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 260),
-    );
-    _toggleScale = TweenSequence<double>(<TweenSequenceItem<double>>[
-      TweenSequenceItem<double>(
-        tween: Tween<double>(begin: 1.0, end: 1.08).chain(
-          CurveTween(curve: Curves.easeOutCubic),
+        tween: Tween<double>(begin: 0.0, end: -4.0).chain(
+          CurveTween(curve: Curves.easeOutBack),
         ),
         weight: 45,
       ),
       TweenSequenceItem<double>(
-        tween: Tween<double>(begin: 1.08, end: 1.0).chain(
+        tween: Tween<double>(begin: -4.0, end: 0.0).chain(
           CurveTween(curve: Curves.easeInOutCubic),
         ),
         weight: 55,
       ),
+    ]).animate(_hopController);
+    _hopScale = TweenSequence<double>(<TweenSequenceItem<double>>[
+      TweenSequenceItem<double>(
+        tween: Tween<double>(begin: 1.0, end: 1.045).chain(
+          CurveTween(curve: Curves.easeOutBack),
+        ),
+        weight: 45,
+      ),
+      TweenSequenceItem<double>(
+        tween: Tween<double>(begin: 1.045, end: 1.0).chain(
+          CurveTween(curve: Curves.easeInOutCubic),
+        ),
+        weight: 55,
+      ),
+    ]).animate(_hopController);
+
+    // Soft diagonal sheen sweep triggered alongside each hop.
+    _sheenController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    );
+
+    // On-click save/unsave bounce: 1.0 -> 1.12 -> 1.0
+    _toggleBounceController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 300),
+    );
+    _toggleScale = TweenSequence<double>(<TweenSequenceItem<double>>[
+      TweenSequenceItem<double>(
+        tween: Tween<double>(begin: 1.0, end: 1.12).chain(
+          CurveTween(curve: Curves.easeOutCubic),
+        ),
+        weight: 42,
+      ),
+      TweenSequenceItem<double>(
+        tween: Tween<double>(begin: 1.12, end: 1.0).chain(
+          CurveTween(curve: Curves.easeInOutCubic),
+        ),
+        weight: 58,
+      ),
     ]).animate(_toggleBounceController);
+
+    // Lightweight 8-dot sparkle burst overlay on save (~500ms).
+    _burstController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 500),
+    );
+  }
+
+  void _syncPeriodicHop() {
+    _hopTimer?.cancel();
+    _hopTimer = null;
+    if (_animationsDisabled || widget.isSaved) return;
+    _hopTimer = Timer.periodic(const Duration(milliseconds: 3500), (_) {
+      if (!mounted || _animationsDisabled || widget.isSaved) return;
+      _hopController.forward(from: 0.0);
+      _sheenController.forward(from: 0.0);
+    });
   }
 
   @override
@@ -747,10 +787,15 @@ class _AnimatedBookmarkButtonState extends State<_AnimatedBookmarkButton>
     final disabled = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     _animationsDisabled = disabled;
     if (disabled) {
+      _hopTimer?.cancel();
+      _hopTimer = null;
       _entranceController.value = 1.0;
-      _pulseController.stop();
-      _pulseController.value = 0.0;
+      _hopController.stop();
+      _hopController.value = 0.0;
+      _sheenController.stop();
+      _sheenController.value = 0.0;
       _toggleBounceController.value = 0.0;
+      _burstController.value = 0.0;
     } else if (!_didStartInitial) {
       _didStartInitial = true;
       _playEntrance();
@@ -768,8 +813,17 @@ class _AnimatedBookmarkButtonState extends State<_AnimatedBookmarkButton>
       }
     } else if (oldWidget.isSaved != widget.isSaved) {
       if (widget.isSaved) {
-        _pulseController.stop();
-        _pulseController.value = 0.0;
+        _hopTimer?.cancel();
+        _hopTimer = null;
+        _hopController.stop();
+        _hopController.value = 0.0;
+        _sheenController.stop();
+        _sheenController.value = 0.0;
+        if (!_animationsDisabled) {
+          _burstController.forward(from: 0.0);
+        }
+      } else {
+        _syncPeriodicHop();
       }
       if (!_animationsDisabled) {
         _toggleBounceController.forward(from: 0.0);
@@ -780,168 +834,216 @@ class _AnimatedBookmarkButtonState extends State<_AnimatedBookmarkButton>
   void _playEntrance() {
     _entranceController.forward(from: 0.0);
     if (!widget.isSaved) {
-      _pulseController.forward(from: 0.0);
+      _sheenController.forward(from: 0.0);
+      _syncPeriodicHop();
     } else {
-      _pulseController.stop();
-      _pulseController.value = 0.0;
+      _hopTimer?.cancel();
+      _hopTimer = null;
     }
   }
 
   @override
   void dispose() {
+    _hopTimer?.cancel();
     _entranceController.dispose();
-    _pulseController.dispose();
+    _hopController.dispose();
+    _sheenController.dispose();
     _toggleBounceController.dispose();
+    _burstController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final isDark = palette.isMonochrome;
     final isSaved = widget.isSaved;
+
     final bgColor = isSaved
         ? palette.successBg
-        : (palette.isMonochrome
-              ? const Color(0xFFFFFFFF)
-              : LexiconColors.buttercreamActive);
+        : const Color(0xFFF6DC83);
     final borderColor = isSaved
         ? palette.successFg
-        : (palette.isMonochrome
-              ? const Color(0xFFFFFFFF)
-              : LexiconColors.cobalt);
+        : (isDark ? const Color(0xFFFFE58F) : LexiconColors.cobalt);
     final fgColor = isSaved
         ? palette.successFg
-        : (palette.isMonochrome
-              ? const Color(0xFF0D0D0F)
-              : LexiconColors.cobalt);
+        : (isDark ? const Color(0xFF0C1838) : LexiconColors.cobalt);
 
     final interactionScale = _pressed
         ? 0.96
         : _hovered
-        ? 1.03
+        ? 1.04
         : 1.0;
+    final hoverOffsetY = (_hovered && !_pressed && !_animationsDisabled)
+        ? -2.0
+        : 0.0;
 
     return AnimatedBuilder(
       animation: Listenable.merge(<Listenable>[
         _entranceController,
-        _pulseController,
+        _hopController,
+        _sheenController,
         _toggleBounceController,
+        _burstController,
       ]),
       builder: (context, _) {
         final combinedScale =
             (_animationsDisabled ? 1.0 : _entranceScale.value) *
+            (_animationsDisabled || isSaved ? 1.0 : _hopScale.value) *
             (_animationsDisabled ? 1.0 : _toggleScale.value) *
             interactionScale;
+        final combinedOffsetY =
+            (_animationsDisabled || isSaved ? 0.0 : _hopOffsetY.value) +
+            hoverOffsetY;
         final opacity = _animationsDisabled ? 1.0 : _entranceOpacity.value;
-        final pulse = (!_animationsDisabled && !isSaved)
-            ? _pulseHalo.value
+        final sheenT = _sheenController.isAnimating
+            ? _sheenController.value
+            : -1.0;
+        final burstT = _burstController.isAnimating
+            ? _burstController.value
             : 0.0;
 
-        return Opacity(
+        final buttonCore = Opacity(
           opacity: opacity.clamp(0.0, 1.0),
-          child: Transform.scale(
-            scale: combinedScale,
-            child: MouseRegion(
-              cursor: widget.isSaving
-                  ? SystemMouseCursors.basic
-                  : SystemMouseCursors.click,
-              onEnter: (_) => setState(() => _hovered = true),
-              onExit: (_) => setState(() => _hovered = false),
-              child: GestureDetector(
-                onTapDown: (_) => setState(() => _pressed = true),
-                onTapUp: (_) => setState(() => _pressed = false),
-                onTapCancel: () => setState(() => _pressed = false),
-                child: Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    key: const ValueKey<String>('word_detail_save_button'),
-                    borderRadius: BorderRadius.circular(14),
-                    onTap: widget.isSaving ? null : widget.onPressed,
-                    child: AnimatedContainer(
-                      duration: _animationsDisabled
-                          ? Duration.zero
-                          : const Duration(milliseconds: 220),
-                      curve: Curves.easeOutCubic,
-                      constraints: const BoxConstraints(minHeight: 48),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 22,
-                        vertical: 12,
-                      ),
-                      decoration: BoxDecoration(
-                        color: bgColor,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: borderColor, width: 1.5),
-                        boxShadow: <BoxShadow>[
-                          BoxShadow(
-                            color: (isSaved
-                                    ? LexiconColors.emeraldSage
-                                    : LexiconColors.cobalt)
-                                .withValues(
+          child: Transform.translate(
+            offset: Offset(0, combinedOffsetY),
+            child: Transform.scale(
+              scale: combinedScale,
+              child: MouseRegion(
+                cursor: widget.isSaving
+                    ? SystemMouseCursors.basic
+                    : SystemMouseCursors.click,
+                onEnter: (_) => setState(() => _hovered = true),
+                onExit: (_) => setState(() => _hovered = false),
+                child: GestureDetector(
+                  onTapDown: (_) => setState(() => _pressed = true),
+                  onTapUp: (_) => setState(() => _pressed = false),
+                  onTapCancel: () => setState(() => _pressed = false),
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      key: const ValueKey<String>('word_detail_save_button'),
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: widget.isSaving ? null : widget.onPressed,
+                      child: AnimatedContainer(
+                        duration: _animationsDisabled
+                            ? Duration.zero
+                            : const Duration(milliseconds: 220),
+                        curve: Curves.easeOutCubic,
+                        constraints: const BoxConstraints(minHeight: 48),
+                        decoration: BoxDecoration(
+                          color: bgColor,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: borderColor,
+                            width: isSaved ? 1.5 : 2.0,
+                          ),
+                          boxShadow: <BoxShadow>[
+                            BoxShadow(
+                              color: isSaved
+                                  ? palette.successFg.withValues(
+                                      alpha: _hovered ? 0.24 : 0.14,
+                                    )
+                                  : isDark
+                                  ? const Color(0xFFFFE58F).withValues(
+                                      alpha: _hovered ? 0.42 : 0.24,
+                                    )
+                                  : const Color(0xFFF6DC83).withValues(
+                                      alpha: _hovered ? 0.65 : 0.42,
+                                    ),
+                              blurRadius: _hovered ? 18 : 12,
+                              offset: Offset(0, _hovered ? 6 : 4),
+                            ),
+                            if (!isSaved && !isDark)
+                              BoxShadow(
+                                color: LexiconColors.cobalt.withValues(
                                   alpha: _hovered ? 0.22 : 0.12,
                                 ),
-                            blurRadius: _hovered ? 16 : 12,
-                            offset: Offset(0, _hovered ? 6 : 4),
-                          ),
-                          if (pulse > 0.01)
-                            BoxShadow(
-                              color: LexiconColors.buttercreamActive
-                                  .withValues(alpha: 0.45 * pulse),
-                              blurRadius: 10 + (pulse * 10),
-                              spreadRadius: 2 + (pulse * 3),
-                            ),
-                        ],
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          if (widget.isSaving)
-                            SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: fgColor,
+                                blurRadius: _hovered ? 14 : 8,
+                                offset: Offset(0, _hovered ? 5 : 3),
                               ),
-                            )
-                          else
-                            AnimatedScale(
-                              scale: _hovered ? 1.12 : 1.0,
-                              duration: _animationsDisabled
-                                  ? Duration.zero
-                                  : const Duration(milliseconds: 160),
-                              curve: Curves.easeOutBack,
-                              child: AnimatedSwitcher(
-                                duration: _animationsDisabled
-                                    ? Duration.zero
-                                    : const Duration(milliseconds: 180),
-                                child: Icon(
-                                  isSaved
-                                      ? Icons.bookmark_rounded
-                                      : Icons.bookmark_add_outlined,
-                                  key: ValueKey<bool>(isSaved),
-                                  size: 20,
-                                  color: fgColor,
+                          ],
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: <Widget>[
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 22,
+                                  vertical: 12,
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: <Widget>[
+                                    if (widget.isSaving)
+                                      SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: fgColor,
+                                        ),
+                                      )
+                                    else
+                                      AnimatedRotation(
+                                        turns: (_hovered && !_animationsDisabled)
+                                            ? -0.04
+                                            : 0.0,
+                                        duration: _animationsDisabled
+                                            ? Duration.zero
+                                            : const Duration(milliseconds: 180),
+                                        curve: Curves.easeOutBack,
+                                        child: AnimatedSwitcher(
+                                          duration: _animationsDisabled
+                                              ? Duration.zero
+                                              : const Duration(
+                                                  milliseconds: 180,
+                                                ),
+                                          child: Icon(
+                                            isSaved
+                                                ? Icons.bookmark_rounded
+                                                : Icons.bookmark_add_rounded,
+                                            key: ValueKey<bool>(isSaved),
+                                            size: 20,
+                                            color: fgColor,
+                                          ),
+                                        ),
+                                      ),
+                                    const SizedBox(width: 9),
+                                    AnimatedSwitcher(
+                                      duration: _animationsDisabled
+                                          ? Duration.zero
+                                          : const Duration(milliseconds: 180),
+                                      child: Text(
+                                        isSaved
+                                            ? 'Saved in Collection'
+                                            : 'Save to Collection',
+                                        key: ValueKey<bool>(isSaved),
+                                        style: LexiconTheme.sansStyle(
+                                          fontSize: 14.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: fgColor,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                            ),
-                          const SizedBox(width: 9),
-                          AnimatedSwitcher(
-                            duration: _animationsDisabled
-                                ? Duration.zero
-                                : const Duration(milliseconds: 180),
-                            child: Text(
-                              isSaved
-                                  ? 'Saved in Collection'
-                                  : 'Save to Collection',
-                              key: ValueKey<bool>(isSaved),
-                              style: LexiconTheme.sansStyle(
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w700,
-                                color: fgColor,
-                              ),
-                            ),
+                              if (!isSaved && sheenT >= 0.0)
+                                Positioned.fill(
+                                  child: IgnorePointer(
+                                    child: CustomPaint(
+                                      painter: _DiagonalSheenPainter(
+                                        progress: sheenT,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
                     ),
                   ),
@@ -950,9 +1052,108 @@ class _AnimatedBookmarkButtonState extends State<_AnimatedBookmarkButton>
             ),
           ),
         );
+
+        return Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.center,
+          children: <Widget>[
+            buttonCore,
+            if (burstT > 0.0 && burstT < 1.0)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: CustomPaint(
+                    painter: _SparkleBurstPainter(
+                      progress: burstT,
+                      isDark: isDark,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
       },
     );
   }
+}
+
+class _DiagonalSheenPainter extends CustomPainter {
+  const _DiagonalSheenPainter({required this.progress});
+
+  final double progress;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final eased = Curves.easeInOut.transform(progress);
+    final bandX = -size.width * 0.4 + (size.width * 1.8) * eased;
+    final bandWidth = size.width * 0.28;
+
+    final path = Path()
+      ..moveTo(bandX - 18, size.height)
+      ..lineTo(bandX + 18, 0)
+      ..lineTo(bandX + bandWidth + 18, 0)
+      ..lineTo(bandX + bandWidth - 18, size.height)
+      ..close();
+
+    final paint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.centerLeft,
+        end: Alignment.centerRight,
+        colors: <Color>[
+          Colors.white.withValues(alpha: 0.0),
+          Colors.white.withValues(alpha: 0.48),
+          Colors.white.withValues(alpha: 0.0),
+        ],
+      ).createShader(Rect.fromLTWH(bandX - 20, 0, bandWidth + 40, size.height));
+
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _DiagonalSheenPainter oldDelegate) =>
+      oldDelegate.progress != progress;
+}
+
+class _SparkleBurstPainter extends CustomPainter {
+  const _SparkleBurstPainter({
+    required this.progress,
+    required this.isDark,
+  });
+
+  final double progress;
+  final bool isDark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final eased = Curves.easeOutCubic.transform(progress);
+    final fade = (1.0 - progress).clamp(0.0, 1.0);
+    final colors = <Color>[
+      const Color(0xFFD94E3B),
+      const Color(0xFFF6DC83),
+      const Color(0xFF245C46),
+      isDark ? const Color(0xFF7DA2FF) : const Color(0xFF18367A),
+    ];
+
+    for (var i = 0; i < 8; i++) {
+      final angle = (i / 8.0) * math.pi * 2.0 + 0.25;
+      final rx = (size.width * 0.42 + 26.0 * eased);
+      final ry = (size.height * 0.48 + 20.0 * eased);
+      final pos = Offset(
+        center.dx + math.cos(angle) * rx,
+        center.dy + math.sin(angle) * ry,
+      );
+      final radius = (i.isEven ? 3.8 : 2.8) * (1.0 - progress * 0.45);
+      canvas.drawCircle(
+        pos,
+        radius,
+        Paint()..color = colors[i % colors.length].withValues(alpha: fade),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _SparkleBurstPainter oldDelegate) =>
+      oldDelegate.progress != progress || oldDelegate.isDark != isDark;
 }
 
 class _BilingualAndMarginaliaSplit extends StatelessWidget {
