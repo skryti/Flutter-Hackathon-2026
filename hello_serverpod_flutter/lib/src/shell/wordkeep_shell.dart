@@ -107,13 +107,33 @@ class _WordkeepShellState extends State<WordkeepShell> {
             final isDesktop = constraints.maxWidth >= kDesktopBreakpoint;
             final isWideDesktop = constraints.maxWidth >= kWideBreakpoint;
 
-            final bodyContent = AnimatedSwitcher(
-              duration: disableAnimations
-                  ? Duration.zero
-                  : const Duration(milliseconds: 220),
-              switchInCurve: Curves.easeOutCubic,
-              switchOutCurve: Curves.easeInCubic,
-              child: _buildActiveSection(),
+            final bodyContent = Column(
+              children: <Widget>[
+                Expanded(
+                  child: AnimatedSwitcher(
+                    duration: disableAnimations
+                        ? Duration.zero
+                        : const Duration(milliseconds: 220),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    child: _buildActiveSection(),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+                  child: Center(
+                    child: Text(
+                      'Developed by Sanskriti Yadav',
+                      style: LexiconTheme.sansStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w500,
+                        color: palette.mutedInk,
+                        letterSpacing: 0.2,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             );
 
             if (isDesktop) {
